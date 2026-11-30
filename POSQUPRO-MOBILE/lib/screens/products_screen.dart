@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../core/product_image_url.dart';
+import '../core/product_label_generator.dart';
 import '../widgets/product_image.dart';
 import 'package:provider/provider.dart';
 import '../core/api_service.dart';
@@ -68,8 +72,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 hintText: 'Cari produk...',
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 prefixIconConstraints: const BoxConstraints(minWidth: 40),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                 filled: true,
                 fillColor: AppColors.surface,
               ),
@@ -82,7 +88,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               children: [
                 _buildCategoryChip(context, null, 'Semua'),
-                ...products.categories.map((c) => _buildCategoryChip(context, c.id, c.name)),
+                ...products.categories
+                    .map((c) => _buildCategoryChip(context, c.id, c.name)),
               ],
             ),
           ),
@@ -92,11 +99,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 : products.error != null && products.products.isEmpty
                     ? _buildErrorState(products)
                     : products.products.isEmpty
-                        ? const Center(child: Text('Produk tidak ditemukan', style: TextStyle(color: AppColors.textMuted)))
+                        ? const Center(
+                            child: Text('Produk tidak ditemukan',
+                                style: TextStyle(color: AppColors.textMuted)))
                         : ListView.builder(
                             padding: const EdgeInsets.all(16),
                             itemCount: products.products.length,
-                            itemBuilder: (context, index) => _buildProductCard(context, products.products[index]),
+                            itemBuilder: (context, index) => _buildProductCard(
+                                context, products.products[index]),
                           ),
           ),
         ],
@@ -111,12 +121,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, size: 42, color: AppColors.danger),
+            const Icon(Icons.error_outline_rounded,
+                size: 42, color: AppColors.danger),
             const SizedBox(height: 10),
             Text(
               products.error ?? 'Gagal memuat produk',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13.5),
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 13.5),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
@@ -133,17 +145,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
     );
   }
 
-  Widget _buildCategoryChip(BuildContext context, int? categoryId, String label) {
-    final isSelected = context.read<ProductProvider>().selectedCategoryId == categoryId;
+  Widget _buildCategoryChip(
+      BuildContext context, int? categoryId, String label) {
+    final isSelected =
+        context.read<ProductProvider>().selectedCategoryId == categoryId;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
-        label: Text(label, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : AppColors.textSecondary)),
+        label: Text(label,
+            style: TextStyle(
+                fontSize: 12,
+                color: isSelected ? Colors.white : AppColors.textSecondary)),
         selected: isSelected,
-        onSelected: (_) => context.read<ProductProvider>().filterByCategory(categoryId),
+        onSelected: (_) =>
+            context.read<ProductProvider>().filterByCategory(categoryId),
         selectedColor: AppColors.primary,
         backgroundColor: Colors.white,
-        side: BorderSide(color: isSelected ? AppColors.primary : AppColors.border),
+        side: BorderSide(
+            color: isSelected ? AppColors.primary : AppColors.border),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         padding: const EdgeInsets.symmetric(horizontal: 4),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -166,8 +185,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
           Container(
             width: 56,
             height: 56,
-            decoration: BoxDecoration(color: AppColors.primarySurface, borderRadius: BorderRadius.circular(10)),
-            child: ProductImage(photo: p.photo, image: p.image, size: 56, radius: 10),
+            decoration: BoxDecoration(
+                color: AppColors.primarySurface,
+                borderRadius: BorderRadius.circular(10)),
+            child: ProductImage(
+                photo: p.photo, image: p.image, size: 56, radius: 10),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -177,35 +199,70 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(p.name,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
                     ),
                     if (p.isLowStock)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(color: AppColors.dangerLight, borderRadius: BorderRadius.circular(4)),
-                        child: const Text('Stok Rendah', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.danger)),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: AppColors.dangerLight,
+                            borderRadius: BorderRadius.circular(4)),
+                        child: const Text('Stok Rendah',
+                            style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.danger)),
                       ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(formatCurrency(p.sellingPrice), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                    Text(formatCurrency(p.sellingPrice),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary)),
                     const SizedBox(width: 8),
-                    Text('Stok: ${p.stock}', style: TextStyle(fontSize: 12, color: p.isLowStock ? AppColors.danger : AppColors.textMuted)),
+                    Text('Stok: ${p.stock}',
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: p.isLowStock
+                                ? AppColors.danger
+                                : AppColors.textMuted)),
                   ],
                 ),
                 if (p.categoryName != null) ...[
                   const SizedBox(height: 2),
-                  Text(p.categoryName!, style: const TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  Text(p.categoryName!,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.textMuted)),
                 ],
               ],
             ),
           ),
           PopupMenuButton(
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Row(children: [Icon(Icons.edit_rounded, size: 16), SizedBox(width: 8), Text('Edit')])),
-              const PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_rounded, size: 16, color: AppColors.danger), SizedBox(width: 8), Text('Hapus', style: TextStyle(color: AppColors.danger))])),
+              const PopupMenuItem(
+                  value: 'edit',
+                  child: Row(children: [
+                    Icon(Icons.edit_rounded, size: 16),
+                    SizedBox(width: 8),
+                    Text('Edit')
+                  ])),
+              const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(children: [
+                    Icon(Icons.delete_rounded,
+                        size: 16, color: AppColors.danger),
+                    SizedBox(width: 8),
+                    Text('Hapus', style: TextStyle(color: AppColors.danger))
+                  ])),
             ],
             onSelected: (v) {
               if (v == 'edit') _openProductForm(context, p);
@@ -234,7 +291,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
         title: const Text('Hapus Produk'),
         content: Text('Hapus "${p.name}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal')),
           TextButton(
             onPressed: () async {
               Navigator.pop(context);
@@ -242,10 +301,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
               final res = await api.delete('${ApiConstants.products}/${p.id}');
               if (res['success'] == true && context.mounted) {
                 context.read<ProductProvider>().loadProducts(refresh: true);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Produk dihapus')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Produk dihapus')));
               }
             },
-            child: const Text('Hapus', style: TextStyle(color: AppColors.danger)),
+            child:
+                const Text('Hapus', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -280,6 +341,10 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
   bool _isSaving = false;
   final _picker = ImagePicker();
   String? _photoUrl;
+  XFile? _pendingPhoto;
+  Uint8List? _pendingPhotoBytes;
+  Uint8List? _generatedLabelBytes;
+  bool _labelUploaded = false;
   bool _photoBusy = false;
 
   @override
@@ -288,10 +353,14 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     _nameCtrl = TextEditingController(text: widget.product?.name ?? '');
     _skuCtrl = TextEditingController(text: widget.product?.sku ?? '');
     _barcodeCtrl = TextEditingController(text: widget.product?.barcode ?? '');
-    _priceCtrl = TextEditingController(text: widget.product?.sellingPrice.toString() ?? '');
-    _costCtrl = TextEditingController(text: widget.product?.costPrice.toString() ?? '');
-    _stockCtrl = TextEditingController(text: widget.product?.stock.toString() ?? '0');
-    _minStockCtrl = TextEditingController(text: widget.product?.minStock.toString() ?? '0');
+    _priceCtrl = TextEditingController(
+        text: widget.product?.sellingPrice.toString() ?? '');
+    _costCtrl =
+        TextEditingController(text: widget.product?.costPrice.toString() ?? '');
+    _stockCtrl =
+        TextEditingController(text: widget.product?.stock.toString() ?? '0');
+    _minStockCtrl =
+        TextEditingController(text: widget.product?.minStock.toString() ?? '0');
     _descCtrl = TextEditingController(text: widget.product?.description ?? '');
     _categoryId = widget.product?.categoryId;
     _unitQuantityId = widget.product?.unitQuantityId;
@@ -299,7 +368,9 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     _supplierId = widget.product?.supplierId;
     _type = widget.product?.type ?? 'finished_goods';
     _isActive = widget.product?.isActive ?? true;
-    _photoUrl = resolveProductImageUrl(widget.product?.displayImage);
+    // Simpan URL foto asli sebagai sumber generate; image bisa sudah berlabel.
+    _photoUrl =
+        resolveProductImageUrl(widget.product?.photo ?? widget.product?.image);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<ProductProvider>().loadMasterData();
     });
@@ -336,17 +407,24 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
       child: Column(
         children: [
           Container(
-            width: 40, height: 4,
+            width: 40,
+            height: 4,
             margin: const EdgeInsets.only(top: 12),
-            decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(2)),
+            decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2)),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Text(isEdit ? 'Edit Produk' : 'Tambah Produk', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                Text(isEdit ? 'Edit Produk' : 'Tambah Produk',
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
                 const Spacer(),
-                IconButton(icon: const Icon(Icons.close_rounded, size: 22), onPressed: () => Navigator.pop(context)),
+                IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 22),
+                    onPressed: () => Navigator.pop(context)),
               ],
             ),
           ),
@@ -360,8 +438,10 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                   children: [
                     TextFormField(
                       controller: _nameCtrl,
-                      decoration: const InputDecoration(labelText: 'Nama Produk *'),
-                      validator: (v) => v == null || v.isEmpty ? 'Wajib diisi' : null,
+                      decoration:
+                          const InputDecoration(labelText: 'Nama Produk *'),
+                      validator: (v) =>
+                          v == null || v.isEmpty ? 'Wajib diisi' : null,
                     ),
                     const SizedBox(height: 12),
                     Row(
@@ -376,7 +456,8 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         Expanded(
                           child: TextFormField(
                             controller: _barcodeCtrl,
-                            decoration: const InputDecoration(labelText: 'Barcode'),
+                            decoration:
+                                const InputDecoration(labelText: 'Barcode'),
                           ),
                         ),
                       ],
@@ -386,20 +467,27 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                       initialValue: _type,
                       decoration: const InputDecoration(labelText: 'Tipe *'),
                       items: const [
-                        DropdownMenuItem(value: 'finished_goods', child: Text('Barang Jadi')),
-                        DropdownMenuItem(value: 'raw_material', child: Text('Bahan Baku')),
+                        DropdownMenuItem(
+                            value: 'finished_goods',
+                            child: Text('Barang Jadi')),
+                        DropdownMenuItem(
+                            value: 'raw_material', child: Text('Bahan Baku')),
                         DropdownMenuItem(value: 'service', child: Text('Jasa')),
                       ],
-                      onChanged: (v) => setState(() => _type = v ?? 'finished_goods'),
+                      onChanged: (v) =>
+                          setState(() => _type = v ?? 'finished_goods'),
                     ),
                     const SizedBox(height: 12),
                     if (categories.isNotEmpty) ...[
                       DropdownButtonFormField<int>(
                         initialValue: _categoryId,
-                        decoration: const InputDecoration(labelText: 'Kategori'),
+                        decoration:
+                            const InputDecoration(labelText: 'Kategori'),
                         items: [
-                          const DropdownMenuItem<int>(value: null, child: Text('- Tanpa kategori -')),
-                          ...categories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))),
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('- Tanpa kategori -')),
+                          ...categories.map((c) => DropdownMenuItem(
+                              value: c.id, child: Text(c.name))),
                         ],
                         onChanged: (v) => setState(() => _categoryId = v),
                       ),
@@ -410,8 +498,11 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         initialValue: _unitQuantityId,
                         decoration: const InputDecoration(labelText: 'Satuan'),
                         items: [
-                          const DropdownMenuItem<int>(value: null, child: Text('- Pilih satuan -')),
-                          ...units.map((u) => DropdownMenuItem(value: u['id'] as int, child: Text('${u['name']}'))),
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('- Pilih satuan -')),
+                          ...units.map((u) => DropdownMenuItem(
+                              value: u['id'] as int,
+                              child: Text('${u['name']}'))),
                         ],
                         onChanged: (v) => setState(() => _unitQuantityId = v),
                       ),
@@ -422,8 +513,12 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         initialValue: _taxId,
                         decoration: const InputDecoration(labelText: 'Pajak'),
                         items: [
-                          const DropdownMenuItem<int>(value: null, child: Text('- Tanpa pajak -')),
-                          ...taxes.map((t) => DropdownMenuItem(value: t['id'] as int, child: Text('${t['name']} (${t['rate'] ?? 0}%)'))),
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('- Tanpa pajak -')),
+                          ...taxes.map((t) => DropdownMenuItem(
+                              value: t['id'] as int,
+                              child:
+                                  Text('${t['name']} (${t['rate'] ?? 0}%)'))),
                         ],
                         onChanged: (v) => setState(() => _taxId = v),
                       ),
@@ -432,10 +527,14 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                     if (suppliers.isNotEmpty) ...[
                       DropdownButtonFormField<int>(
                         initialValue: _supplierId,
-                        decoration: const InputDecoration(labelText: 'Supplier'),
+                        decoration:
+                            const InputDecoration(labelText: 'Supplier'),
                         items: [
-                          const DropdownMenuItem<int>(value: null, child: Text('- Pilih supplier -')),
-                          ...suppliers.map((s) => DropdownMenuItem(value: s['id'] as int, child: Text('${s['name']}'))),
+                          const DropdownMenuItem<int>(
+                              value: null, child: Text('- Pilih supplier -')),
+                          ...suppliers.map((s) => DropdownMenuItem(
+                              value: s['id'] as int,
+                              child: Text('${s['name']}'))),
                         ],
                         onChanged: (v) => setState(() => _supplierId = v),
                       ),
@@ -446,18 +545,22 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         Expanded(
                           child: TextFormField(
                             controller: _priceCtrl,
-                            decoration: const InputDecoration(labelText: 'Harga Jual *', prefixText: 'Rp '),
+                            decoration: const InputDecoration(
+                                labelText: 'Harga Jual *', prefixText: 'Rp '),
                             keyboardType: TextInputType.number,
-                            validator: (v) => v == null || v.isEmpty ? 'Wajib diisi' : null,
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Wajib diisi' : null,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextFormField(
                             controller: _costCtrl,
-                            decoration: const InputDecoration(labelText: 'Harga Beli *', prefixText: 'Rp '),
+                            decoration: const InputDecoration(
+                                labelText: 'Harga Beli *', prefixText: 'Rp '),
                             keyboardType: TextInputType.number,
-                            validator: (v) => v == null || v.isEmpty ? 'Wajib diisi' : null,
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Wajib diisi' : null,
                           ),
                         ),
                       ],
@@ -468,16 +571,19 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                         Expanded(
                           child: TextFormField(
                             controller: _stockCtrl,
-                            decoration: const InputDecoration(labelText: 'Stok *'),
+                            decoration:
+                                const InputDecoration(labelText: 'Stok *'),
                             keyboardType: TextInputType.number,
-                            validator: (v) => v == null || v.isEmpty ? 'Wajib diisi' : null,
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Wajib diisi' : null,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: TextFormField(
                             controller: _minStockCtrl,
-                            decoration: const InputDecoration(labelText: 'Stok Minimum'),
+                            decoration: const InputDecoration(
+                                labelText: 'Stok Minimum'),
                             keyboardType: TextInputType.number,
                           ),
                         ),
@@ -490,56 +596,68 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                       maxLines: 3,
                     ),
                     const SizedBox(height: 12),
-                    if (isEdit) ...[
-                      const Text('Foto Produk', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySurface,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: _photoUrl != null && _photoUrl!.isNotEmpty
-                                ? ProductImage(photo: _photoUrl, size: 72, radius: 10, placeholderIcon: Icons.broken_image_outlined)
-                                : const Icon(Icons.photo_camera_outlined, color: AppColors.primary, size: 24),
+                    const Text('Foto Produk',
+                        style: TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySurface,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                OutlinedButton.icon(
-                                  onPressed: _photoBusy ? null : _pickPhoto,
-                                  icon: const Icon(Icons.photo_library_rounded, size: 16),
-                                  label: const Text('Pilih Foto', style: TextStyle(fontSize: 12)),
+                          child: _buildPhotoPreview(),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              OutlinedButton.icon(
+                                onPressed: _photoBusy ? null : _pickPhoto,
+                                icon: const Icon(Icons.photo_library_rounded,
+                                    size: 16),
+                                label: Text(
+                                  _photoUrl == null &&
+                                          _pendingPhotoBytes == null
+                                      ? 'Pilih Foto'
+                                      : 'Ganti Foto',
+                                  style: const TextStyle(fontSize: 12),
                                 ),
-                                const SizedBox(height: 6),
-                                OutlinedButton.icon(
-                                  onPressed: _photoBusy || _photoUrl == null || _photoUrl!.isEmpty
-                                      ? null
-                                      : _generateLabelPhoto,
-                                  icon: const Icon(Icons.text_fields_rounded, size: 16),
-                                  label: const Text('Generate Berteks', style: TextStyle(fontSize: 12)),
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 6),
+                              OutlinedButton.icon(
+                                onPressed: _photoBusy ||
+                                        (_photoUrl == null &&
+                                            _pendingPhotoBytes == null)
+                                    ? null
+                                    : _generateLabelPhoto,
+                                icon: const Icon(Icons.text_fields_rounded,
+                                    size: 16),
+                                label: const Text('Generate Berteks',
+                                    style: TextStyle(fontSize: 12)),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                      if (_photoBusy) ...[
-                        const SizedBox(height: 8),
-                        const LinearProgressIndicator(minHeight: 3),
+                        ),
                       ],
-                      const SizedBox(height: 12),
+                    ),
+                    if (_photoBusy) ...[
+                      const SizedBox(height: 8),
+                      const LinearProgressIndicator(minHeight: 3),
                     ],
+                    const SizedBox(height: 12),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Produk Aktif', style: TextStyle(fontSize: 14)),
-                      subtitle: const Text('Nonaktifkan agar tidak muncul di kasir', style: TextStyle(fontSize: 11)),
+                      title: const Text('Produk Aktif',
+                          style: TextStyle(fontSize: 14)),
+                      subtitle: const Text(
+                          'Nonaktifkan agar tidak muncul di kasir',
+                          style: TextStyle(fontSize: 11)),
                       value: _isActive,
                       onChanged: (v) => setState(() => _isActive = v),
                     ),
@@ -556,7 +674,11 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _save,
                 child: _isSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
                     : Text(isEdit ? 'Simpan' : 'Tambah'),
               ),
             ),
@@ -590,26 +712,85 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
 
     final isEdit = widget.product != null;
     final res = isEdit
-        ? await api.put('${ApiConstants.products}/${widget.product!.id}', body: body)
+        ? await api.put('${ApiConstants.products}/${widget.product!.id}',
+            body: body)
         : await api.post(ApiConstants.products, body: body);
 
     if (!mounted) return;
-    setState(() => _isSaving = false);
 
-    if (res['success'] == true) {
-      Navigator.pop(context);
-      if (mounted) {
-        context.read<ProductProvider>().loadProducts(refresh: true);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(isEdit ? 'Produk diperbarui' : 'Produk ditambahkan')));
-      }
-    } else {
+    if (res['success'] != true) {
+      setState(() => _isSaving = false);
       final errors = res['errors'];
       String msg = res['message'] ?? 'Gagal menyimpan';
       if (errors is Map && errors.isNotEmpty) {
         msg = errors.values.expand((v) => v is List ? v : [v]).join('\n');
       }
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: AppColors.danger));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: AppColors.danger));
+      return;
     }
+
+    final saved = ApiService.unwrapResource(res);
+    final targetId =
+        int.tryParse(saved['id']?.toString() ?? '') ?? widget.product?.id;
+    String? uploadWarning;
+
+    if (targetId != null && targetId > 0) {
+      if (_pendingPhoto != null) {
+        final uploaded =
+            await _uploadPhotoFor(targetId, _pendingPhoto!, notify: false);
+        if (!uploaded) {
+          uploadWarning = 'Produk tersimpan, tetapi foto gagal diunggah.';
+        }
+      }
+      if (_generatedLabelBytes != null && !_labelUploaded) {
+        final uploaded = await _uploadLabelFor(targetId, notify: false);
+        if (!uploaded) {
+          uploadWarning =
+              'Produk tersimpan, tetapi foto berteks gagal diunggah.';
+        }
+      }
+    }
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    final provider = context.read<ProductProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    provider.loadProducts(refresh: true);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(uploadWarning ??
+            (isEdit ? 'Produk diperbarui' : 'Produk ditambahkan')),
+        backgroundColor: uploadWarning == null ? null : AppColors.danger,
+      ),
+    );
+  }
+
+  Widget _buildPhotoPreview() {
+    if (_generatedLabelBytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.memory(_generatedLabelBytes!,
+            width: 72, height: 72, fit: BoxFit.cover, gaplessPlayback: true),
+      );
+    }
+    if (_pendingPhotoBytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.memory(_pendingPhotoBytes!,
+            width: 72, height: 72, fit: BoxFit.cover, gaplessPlayback: true),
+      );
+    }
+    if (_photoUrl != null && _photoUrl!.isNotEmpty) {
+      return ProductImage(
+          photo: _photoUrl,
+          size: 72,
+          radius: 10,
+          placeholderIcon: Icons.broken_image_outlined);
+    }
+    return const Icon(Icons.photo_camera_outlined,
+        color: AppColors.primary, size: 24);
   }
 
   Future<void> _pickPhoto() async {
@@ -637,70 +818,180 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     if (source == null) return;
 
     try {
-      final picked = await _picker.pickImage(source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
+      final picked = await _picker.pickImage(
+          source: source, maxWidth: 1600, maxHeight: 1600, imageQuality: 85);
       if (picked == null) return;
-      await _uploadPhoto(picked);
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _pendingPhoto = picked;
+        _pendingPhotoBytes = bytes;
+        _generatedLabelBytes = null;
+        _labelUploaded = false;
+      });
+
+      // Produk baru belum punya id; unggah setelah produk berhasil dibuat.
+      if (widget.product != null) {
+        await _uploadPhotoFor(widget.product!.id, picked);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memilih foto: $e'), backgroundColor: AppColors.danger),
+          SnackBar(
+              content: Text('Gagal memilih foto: $e'),
+              backgroundColor: AppColors.danger),
         );
       }
     }
   }
 
-  Future<void> _uploadPhoto(XFile file) async {
-    setState(() => _photoBusy = true);
+  Future<bool> _uploadPhotoFor(int productId, XFile file,
+      {bool notify = true}) async {
+    if (mounted) setState(() => _photoBusy = true);
 
-    final api = ApiService();
-    final res = await api.postMultipart(
-      '${ApiConstants.products}/${widget.product!.id}/photo',
+    final res = await ApiService().postMultipart(
+      '${ApiConstants.products}/$productId/photo',
       fileField: 'photo',
       filePath: file.path,
     );
 
-    if (!mounted) return;
-    setState(() => _photoBusy = false);
+    final ok = res['success'] == true;
+    if (!mounted) return ok;
 
-    if (res['success'] == true) {
-      final data = res['data'];
-      final product = data is Map ? data['data'] : null;
-      if (product is Map) {
-        setState(() => _photoUrl = resolveProductImageUrl(product['photo'] ?? product['image']) ?? _photoUrl);
-      }
-      if (mounted) {
-        context.read<ProductProvider>().loadProducts(refresh: true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto produk diupload')));
+    if (ok) {
+      final product = ApiService.unwrapResource(res);
+      setState(() {
+        _photoUrl =
+            resolveProductImageUrl(product['photo'] ?? product['image']) ??
+                _photoUrl;
+        _pendingPhoto = null;
+        _pendingPhotoBytes = null;
+        _photoBusy = false;
+      });
+      context.read<ProductProvider>().loadProducts(refresh: true);
+      if (notify) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Foto produk diunggah')));
       }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Gagal upload foto'), backgroundColor: AppColors.danger),
-      );
+      setState(() => _photoBusy = false);
+      if (notify) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(res['message'] ?? 'Gagal upload foto'),
+              backgroundColor: AppColors.danger),
+        );
+      }
     }
+    return ok;
+  }
+
+  Future<bool> _uploadLabelFor(int productId, {bool notify = true}) async {
+    final bytes = _generatedLabelBytes;
+    if (bytes == null) return true;
+
+    if (mounted) setState(() => _photoBusy = true);
+    final res = await ApiService().postMultipartBytes(
+      '${ApiConstants.products}/$productId/photo',
+      fileField: 'photo',
+      bytes: bytes,
+      filename:
+          'label_${productId}_${DateTime.now().millisecondsSinceEpoch}.png',
+      fields: const {'target': 'image'},
+    );
+
+    final ok = res['success'] == true;
+    if (!mounted) return ok;
+
+    if (ok) {
+      setState(() {
+        _labelUploaded = true;
+        _photoBusy = false;
+      });
+      context.read<ProductProvider>().loadProducts(refresh: true);
+      if (notify) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Foto berteks disimpan')));
+      }
+    } else {
+      setState(() => _photoBusy = false);
+      if (notify) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(res['message'] ?? 'Gagal menyimpan foto berteks'),
+              backgroundColor: AppColors.danger),
+        );
+      }
+    }
+    return ok;
   }
 
   Future<void> _generateLabelPhoto() async {
+    final textCtrl = TextEditingController(text: _nameCtrl.text.trim());
+    final text = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Generate Teks pada Foto'),
+        content: TextField(
+          controller: textCtrl,
+          autofocus: true,
+          maxLength: 120,
+          decoration: const InputDecoration(labelText: 'Teks pada foto'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, textCtrl.text.trim()),
+              child: const Text('Generate')),
+        ],
+      ),
+    );
+    textCtrl.dispose();
+    if (text == null || text.isEmpty) return;
+
     setState(() => _photoBusy = true);
-
-    final api = ApiService();
-    final res = await api.post('${ApiConstants.products}/${widget.product!.id}/generate-label');
-
-    if (!mounted) return;
-    setState(() => _photoBusy = false);
-
-    if (res['success'] == true) {
-      final data = res['data'];
-      final product = data is Map ? data['data'] : null;
-      if (product is Map) {
-        setState(() => _photoUrl = resolveProductImageUrl(product['image'] ?? product['photo']) ?? _photoUrl);
+    try {
+      Uint8List? sourceBytes = _pendingPhotoBytes;
+      if (sourceBytes == null && _photoUrl != null) {
+        final response = await http
+            .get(Uri.parse(_photoUrl!))
+            .timeout(const Duration(seconds: 20));
+        if (response.statusCode != 200) {
+          throw Exception(
+              'Foto produk gagal diunduh (${response.statusCode}).');
+        }
+        sourceBytes = response.bodyBytes;
       }
-      if (mounted) {
-        context.read<ProductProvider>().loadProducts(refresh: true);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Foto berteks berhasil digenerate')));
+      if (sourceBytes == null) {
+        throw Exception('Pilih foto produk terlebih dahulu.');
       }
-    } else {
+
+      final labeled = await ProductLabelGenerator.generate(
+          imageBytes: sourceBytes, text: text);
+      if (!mounted) return;
+      setState(() {
+        _generatedLabelBytes = labeled;
+        _labelUploaded = false;
+        _photoBusy = false;
+      });
+
+      if (widget.product != null) {
+        await _uploadLabelFor(widget.product!.id);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text(
+                  'Foto berteks dibuat. Simpan produk untuk mengunggahnya.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _photoBusy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Gagal generate foto'), backgroundColor: AppColors.danger),
+        SnackBar(
+            content: Text('Gagal generate foto: $e'),
+            backgroundColor: AppColors.danger),
       );
     }
   }

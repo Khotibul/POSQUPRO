@@ -55,6 +55,36 @@ class ProductPhotoTest extends TestCase
         $this->assertSame(basename((string) $labeled), basename((string) $product->image));
     }
 
+    public function test_upload_label_target_keeps_original_photo(): void
+    {
+        $user = User::role('Admin')->first();
+        $product = Product::first();
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+
+        Storage::disk('public')->put('products/original.png', $png);
+        $product->update([
+            'photo' => '/storage/products/original.png',
+            'image' => '/storage/products/original.png',
+        ]);
+
+        $response = $this->actingAs($user)->post(
+            "/api/v1/products/{$product->id}/photo",
+            [
+                'photo' => UploadedFile::fake()->createWithContent('label.png', $png),
+                'target' => 'image',
+            ],
+            ['Accept' => 'application/json'],
+        );
+
+        $response->assertOk();
+        $this->assertStringEndsWith('/storage/products/original.png', $response->json('data.photo'));
+        $this->assertStringContainsString('/storage/products/', $response->json('data.image'));
+        Storage::disk('public')->assertExists('products/original.png');
+
+        $product->refresh();
+        $this->assertSame('/storage/products/original.png', $product->photo);
+    }
+
     public function test_generate_without_photo_returns_422(): void
     {
         $user = User::role('Admin')->first();

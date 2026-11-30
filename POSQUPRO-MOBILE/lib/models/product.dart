@@ -23,8 +23,9 @@ class Product {
   final String? description;
   final bool isActive;
 
-  /// Foto yang akan ditampilkan: photo asli lebih dulu, lalu image.
-  String? get displayImage => _nonEmpty(photo) ?? _nonEmpty(image);
+  /// Foto yang akan ditampilkan: image (bisa hasil label teks) lebih dulu,
+  /// lalu photo asli sebagai cadangan.
+  String? get displayImage => _nonEmpty(image) ?? _nonEmpty(photo);
 
   bool get isLowStock => stock <= minStock;
 
@@ -61,8 +62,8 @@ class Product {
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
-    // photo (foto asli) diprioritaskan; image (banner teks) hanya cadangan.
-    // String kosong TIDAK boleh menimpa photo — pakai firstNonEmpty.
+    // Image diprioritaskan untuk tampilan karena bisa berisi banner teks;
+    // photo asli tetap disimpan terpisah.
     final photo = _nonEmpty(json['photo']) ?? _nonEmpty(json['image']);
     final image = _nonEmpty(json['image']) ?? _nonEmpty(json['photo']);
 
@@ -73,7 +74,8 @@ class Product {
       barcode: json['barcode']?.toString(),
       type: json['type']?.toString(),
       categoryId: _toInt(json['category_id']),
-      categoryName: _relationName(json['category']) ?? json['category_text']?.toString(),
+      categoryName:
+          _relationName(json['category']) ?? json['category_text']?.toString(),
       unitQuantityId: _toInt(json['unit_quantity_id']),
       unitName: _relationName(json['unit_quantity']),
       taxId: _toInt(json['tax_id']),

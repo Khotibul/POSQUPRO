@@ -15,10 +15,10 @@ class ProductPhotoService
     public function __construct(private ProductRepository $products) {}
 
     /**
-     * Simpan foto produk baru. Foto asli (photo) tidak pernah ditimpa oleh
-     * generate teks; upload selalu memperbarui photo sekaligus image.
+     * Simpan foto produk baru. Upload biasa memperbarui photo dan image;
+     * upload dengan $asLabel hanya mengganti image agar foto asli tetap aman.
      */
-    public function upload(Product $product, UploadedFile $file): Product
+    public function upload(Product $product, UploadedFile $file, bool $asLabel = false): Product
     {
         $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
         $stored = $file->storeAs(
@@ -27,15 +27,24 @@ class ProductPhotoService
             'public'
         );
 
-        $oldPaths = array_unique(array_filter([
-            $this->toDiskPath($product->photo),
-            $this->toDiskPath($product->image),
-        ]));
+        // Foto asli tetap disimpan saat klien mengirim hasil label lokal.
+        $photoPath = $this->toDiskPath($product->photo);
+        $oldPaths = $asLabel && $photoPath
+            ? array_values(array_filter(
+                array_unique([$this->toDiskPath($product->image)]),
+                fn (?string $path) => $path && $path !== $photoPath
+            ))
+            : array_unique(array_filter([
+                $photoPath,
+                $this->toDiskPath($product->image),
+            ]));
 
-        $this->products->update($product, [
-            'photo' => '/storage/'.$stored,
-            'image' => '/storage/'.$stored,
-        ]);
+        $attributes = ['image' => '/storage/'.$stored];
+        if (! $asLabel || ! $product->photo) {
+            $attributes['photo'] = '/storage/'.$stored;
+        }
+
+        $this->products->update($product, $attributes);
 
         foreach ($oldPaths as $old) {
             if ($old !== 'products/'.$stored && Storage::disk('public')->exists($old)) {
@@ -56,6 +65,10 @@ class ProductPhotoService
         $source = $product->photo ?: $product->image;
         if (! $source) {
             throw new RuntimeException('Upload foto produk dulu sebelum generate teks.');
+        }
+
+        if (! function_exists('imagecreatefromstring')) {
+            throw new RuntimeException('Generate teks di server membutuhkan ekstensi GD. Gunakan aplikasi Android untuk generate lokal.');
         }
 
         $image = @imagecreatefromstring($this->readPhoto($source));

@@ -45,6 +45,18 @@ import 'screens/printer_settings_screen.dart';
 import 'screens/signup_screen.dart';
 import 'screens/subscription_screen.dart';
 
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+void _handleSessionExpired() {
+  final context = _navigatorKey.currentContext;
+  if (context != null && context.mounted) {
+    context.read<SettingsProvider>().clear();
+    context.read<SubscriptionProvider>().clear();
+  }
+  _navigatorKey.currentState
+      ?.pushNamedAndRemoveUntil('/login', (route) => false);
+}
+
 Future<void> _bootstrapConfig() async {
   final cfg = await DatabaseConfigService().getConfig();
   if (cfg == null) return;
@@ -81,7 +93,9 @@ class PosquproApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+            create: (_) =>
+                AuthProvider(onSessionExpired: _handleSessionExpired)),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => TransactionProvider()),
@@ -94,6 +108,7 @@ class PosquproApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
       ],
       child: MaterialApp(
+        navigatorKey: _navigatorKey,
         title: 'POSQUPRO',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
@@ -112,7 +127,8 @@ class PosquproApp extends StatelessWidget {
             reverseTransitionDuration: const Duration(milliseconds: 130),
             pageBuilder: (_, __, ___) => page,
             transitionsBuilder: (_, animation, __, child) {
-              final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+              final curved = CurvedAnimation(
+                  parent: animation, curve: Curves.easeOutCubic);
               return FadeTransition(
                 opacity: curved,
                 child: SlideTransition(

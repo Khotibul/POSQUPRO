@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +12,7 @@ class ApiService {
   ApiService._internal();
 
   static const Duration _timeout = Duration(seconds: 20);
+  static const Duration _uploadTimeout = Duration(seconds: 60);
 
   String? _token;
   String _baseUrl = AppConstants.defaultBaseUrl;
@@ -64,13 +66,14 @@ class ApiService {
   Future<Map<String, dynamic>> _send(
     Future<http.Response> Function() request, {
     bool retry = false,
+    Duration timeout = _timeout,
   }) async {
     var attempts = retry ? 2 : 1;
     Object? lastError;
     while (attempts > 0) {
       attempts--;
       try {
-        final response = await request().timeout(_timeout);
+        final response = await request().timeout(timeout);
         return _handleResponse(response);
       } on TimeoutException {
         lastError = 'timeout';
@@ -105,17 +108,20 @@ class ApiService {
     };
   }
 
-  Future<Map<String, dynamic>> get(String endpoint, {Map<String, String>? queryParams}) {
+  Future<Map<String, dynamic>> get(String endpoint,
+      {Map<String, String>? queryParams}) {
     return _send(
       () async {
-        final uri = Uri.parse('$_baseUrl$endpoint').replace(queryParameters: queryParams);
+        final uri = Uri.parse('$_baseUrl$endpoint')
+            .replace(queryParameters: queryParams);
         return http.get(uri, headers: await _headers()).timeout(_timeout);
       },
       retry: true,
     );
   }
 
-  Future<Map<String, dynamic>> post(String endpoint, {Map<String, dynamic>? body}) {
+  Future<Map<String, dynamic>> post(String endpoint,
+      {Map<String, dynamic>? body}) {
     return _send(() async {
       return http
           .post(
@@ -127,7 +133,8 @@ class ApiService {
     });
   }
 
-  Future<Map<String, dynamic>> put(String endpoint, {Map<String, dynamic>? body}) {
+  Future<Map<String, dynamic>> put(String endpoint,
+      {Map<String, dynamic>? body}) {
     return _send(() async {
       return http
           .put(
@@ -141,7 +148,9 @@ class ApiService {
 
   Future<Map<String, dynamic>> delete(String endpoint) {
     return _send(() async {
-      return http.delete(Uri.parse('$_baseUrl$endpoint'), headers: await _headers()).timeout(_timeout);
+      return http
+          .delete(Uri.parse('$_baseUrl$endpoint'), headers: await _headers())
+          .timeout(_timeout);
     });
   }
 
@@ -154,13 +163,37 @@ class ApiService {
     return _send(() async {
       final headers = await _headers();
       headers.remove('Content-Type'); // http menambahkan boundary sendiri
-      final request = http.MultipartRequest('POST', Uri.parse('$_baseUrl$endpoint'))
-        ..headers.addAll(headers);
+      final request =
+          http.MultipartRequest('POST', Uri.parse('$_baseUrl$endpoint'))
+            ..headers.addAll(headers);
       if (fields != null) request.fields.addAll(fields);
       request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
-      final streamed = await request.send().timeout(_timeout);
+      final streamed = await request.send().timeout(_uploadTimeout);
       return http.Response.fromStream(streamed);
-    });
+    }, timeout: _uploadTimeout);
+  }
+
+  /// Upload hasil generate lokal (byte) tanpa menulis file sementara.
+  Future<Map<String, dynamic>> postMultipartBytes(
+    String endpoint, {
+    required String fileField,
+    required Uint8List bytes,
+    required String filename,
+    Map<String, String>? fields,
+  }) {
+    return _send(() async {
+      final headers = await _headers();
+      headers.remove('Content-Type'); // http menambahkan boundary sendiri
+      final request =
+          http.MultipartRequest('POST', Uri.parse('$_baseUrl$endpoint'))
+            ..headers.addAll(headers);
+      if (fields != null) request.fields.addAll(fields);
+      request.files.add(
+        http.MultipartFile.fromBytes(fileField, bytes, filename: filename),
+      );
+      final streamed = await request.send().timeout(_uploadTimeout);
+      return http.Response.fromStream(streamed);
+    }, timeout: _uploadTimeout);
   }
 
   /// Endpoint sumber tunggal (GET/POST/PUT resource) membungkus objek dengan
@@ -179,7 +212,9 @@ class ApiService {
   Map<String, dynamic> _handleResponse(http.Response response) {
     dynamic body;
     try {
-      body = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
+      body = response.body.isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(response.body);
     } catch (_) {
       body = <String, dynamic>{};
     }
@@ -215,7 +250,8 @@ class ApiService {
       'status': response.statusCode,
       'message': validationMessage ?? body['message'] ?? 'Terjadi kesalahan',
       'errors': errors,
-      'subscription_required': response.statusCode == 402 || body['code'] == 'subscription_inactive',
+      'subscription_required':
+          response.statusCode == 402 || body['code'] == 'subscription_inactive',
       'feature_not_in_plan': body['code'] == 'feature_not_in_plan',
     };
   }

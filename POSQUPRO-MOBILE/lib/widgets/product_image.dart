@@ -37,8 +37,8 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Prioritas foto asli; image (banner teks) hanya fallback.
-    final url = resolveProductImageUrl(firstNonEmpty([photo, image]));
+    // Image diprioritaskan karena bisa berupa hasil generate label teks.
+    final url = resolveProductImageUrl(firstNonEmpty([image, photo]));
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -49,7 +49,8 @@ class ProductImage extends StatelessWidget {
               fit: BoxFit.cover,
               width: size,
               height: size,
-              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+              cacheWidth:
+                  (size * MediaQuery.devicePixelRatioOf(context)).round(),
               errorBuilder: (_, __, ___) => _placeholder(),
               loadingBuilder: (context, child, progress) {
                 if (progress == null) return child;

@@ -101,10 +101,15 @@ class ProductController extends Controller
     {
         $request->validate([
             'photo' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'target' => ['nullable', 'in:photo,image'],
         ]);
 
         try {
-            $product = $this->photoService->upload($product, $request->file('photo'));
+            $product = $this->photoService->upload(
+                $product,
+                $request->file('photo'),
+                $request->input('target') === 'image',
+            );
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

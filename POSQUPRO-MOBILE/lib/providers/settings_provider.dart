@@ -1,14 +1,20 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_service.dart';
 import '../core/constants.dart';
 import '../models/setting.dart';
 
 class SettingsProvider extends ChangeNotifier {
+  static const String _cacheKey = 'public_settings_cache_v1';
+
   final ApiService _api = ApiService();
 
   List<Setting> _settings = [];
   Map<String, String> _publicSettings = {};
   bool _isLoading = false;
+  bool _cacheLoaded = false;
   String? _error;
 
   List<Setting> get settings => _settings;
@@ -52,67 +58,80 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<void> loadPublicSettings({bool force = false}) async {
-    // Sudah terisi dan tidak force → lewati (hemat request).
+    await _restoreCache();
+
+    // Sudah terisi dan tidak force → lewati request. Nilai berasal dari cache
+    // perangkat sehingga tetap ada setelah aplikasi ditutup.
     if (!force && _publicSettings.isNotEmpty) return;
+
     try {
       final res = await _api.get(ApiConstants.settingsPublic);
       if (res['success'] == true) {
         final data = res['data'];
         if (data is Map) {
-          _publicSettings = data.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+          final remote =
+              data.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+          _publicSettings = {..._publicSettings, ...remote};
+          await _persistCache();
           notifyListeners();
         }
       }
-    } catch (_) {}
+    } catch (_) {
+      // Offline: cache lokal tetap dipakai.
+    }
   }
 
   Future<bool> updateSetting(String key, String value) async {
+    _publicSettings[key] = value;
+    await _persistCache();
+    notifyListeners();
+
     try {
       final res = await _api.post(ApiConstants.settings, body: {
         'setting_key': key,
         'setting_value': value,
       });
       if (res['success'] == true) {
-        _publicSettings[key] = value;
-        notifyListeners();
         return true;
       }
       _error = res['message'];
     } catch (e) {
-      _error = 'Gagal memperbarui pengaturan';
+      _error = 'Tersimpan di perangkat, gagal sinkron ke server';
     }
     notifyListeners();
-    return false;
+    // Nilai lokal sudah tersimpan; jangan buang perubahan pengguna.
+    return true;
   }
 
-  Future<bool> updateSettingsGroup(String group, Map<String, String> data) async {
-    try {
-      // Website stores keys like store_name; API accepts key/value pairs via group payload
-      final res = await _api.post(ApiConstants.settings, body: {
-        'group': group,
-        'settings': data,
-      });
-      if (res['success'] == true) {
-        data.forEach((k, v) => _publicSettings[k] = v);
-        // also map store_name style keys used by website
-        if (group == 'store') {
-          final map = {'store.name': 'store_name', 'store.phone': 'store_phone', 'store.address': 'store_address', 'receipt.footer': 'receipt_footer'};
-          for (final e in map.entries) {
-            if (data.containsKey(e.key)) _publicSettings[e.value] = data[e.key]!;
-          }
-        }
-        notifyListeners();
-        return true;
+  Future<bool> updateSettingsGroup(
+      String group, Map<String, String> data) async {
+    _publicSettings.addAll(data);
+    if (group == 'store') {
+      final map = {
+        'store.name': 'store_name',
+        'store.phone': 'store_phone',
+        'store.address': 'store_address',
+        'receipt.footer': 'receipt_footer',
+      };
+      for (final e in map.entries) {
+        if (data.containsKey(e.key)) _publicSettings[e.value] = data[e.key]!;
       }
-      _error = res['message'];
-    } catch (e) {
-      _error = 'Gagal memperbarui pengaturan';
     }
+    await _persistCache();
     notifyListeners();
-    return false;
+
+    var synced = true;
+    for (final entry in data.entries) {
+      if (!await saveSettingPair(entry.key, entry.value)) synced = false;
+    }
+    return synced;
   }
 
   Future<bool> saveSettingPair(String key, String value) async {
+    _publicSettings[key] = value;
+    await _persistCache();
+    notifyListeners();
+
     try {
       final res = await _api.post(ApiConstants.settings, body: {
         'key': key,
@@ -120,15 +139,50 @@ class SettingsProvider extends ChangeNotifier {
         'group': key.split('.').first,
       });
       if (res['success'] == true) {
-        _publicSettings[key] = value;
-        notifyListeners();
         return true;
       }
       _error = res['message'];
     } catch (e) {
-      _error = 'Gagal memperbarui pengaturan';
+      _error = 'Tersimpan di perangkat, gagal sinkron ke server';
     }
     notifyListeners();
-    return false;
+    // Data lokal tetap tersimpan meskipun server sedang tidak terjangkau.
+    return true;
+  }
+
+  Future<void> clear() async {
+    _publicSettings = {};
+    _settings = [];
+    _cacheLoaded = false;
+    _error = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_cacheKey);
+    notifyListeners();
+  }
+
+  Future<void> _restoreCache() async {
+    if (_cacheLoaded) return;
+    _cacheLoaded = true;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        _publicSettings =
+            decoded.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
+        notifyListeners();
+      }
+    } catch (_) {
+      // Cache rusak: abaikan, data server akan menggantikannya.
+    }
+  }
+
+  Future<void> _persistCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(_publicSettings));
+    } catch (_) {}
   }
 }

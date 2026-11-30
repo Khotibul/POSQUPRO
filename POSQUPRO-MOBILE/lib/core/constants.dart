@@ -39,6 +39,8 @@ class AppConstants {
   static const String appName = 'POSQUPRO';
   static const String tokenKey = 'auth_token';
   static const String userKey = 'user_data';
+  static const String sessionExpiresAtKey = 'auth_expires_at';
   static const String baseUrlKey = 'base_url';
+  static const Duration sessionDuration = Duration(hours: 1);
   static String get defaultBaseUrl => ApiConstants.baseUrl;
 }
