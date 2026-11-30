@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_navigator.dart';
 import '../core/api_service.dart';
 import '../core/database_config_service.dart';
 import '../core/theme.dart';
 import '../models/db_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/subscription_provider.dart';
 
 class SettingsScreen extends StatefulWidget {
   final bool embedded;
@@ -105,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _NavTile(
                   icon: Icons.print_rounded,
                   title: 'Pengaturan Printer',
-                  onTap: () => Navigator.pushNamed(context, '/printer-settings'),
+                  onTap: () => AppNavigator.open(context, '/printer-settings'),
                 ),
                 _Tile(icon: Icons.print_rounded, title: 'Tipe Koneksi', value: settings.getSetting('printer.connection.type', defaultValue: '-')),
                 _Tile(icon: Icons.bluetooth_rounded, title: 'Nama Printer', value: settings.getSetting('printer.name', defaultValue: '-')),
@@ -122,28 +124,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               title: 'Navigasi',
               children: [
-                _NavTile(icon: Icons.shopping_cart_rounded, title: 'Kasir', onTap: () => Navigator.pushNamed(context, '/pos')),
-                _NavTile(icon: Icons.inventory_2_rounded, title: 'Produk', onTap: () => Navigator.pushNamed(context, '/products')),
-                _NavTile(icon: Icons.people_rounded, title: 'Pelanggan', onTap: () => Navigator.pushNamed(context, '/customers')),
-                _NavTile(icon: Icons.local_shipping_rounded, title: 'Supplier', onTap: () => Navigator.pushNamed(context, '/suppliers')),
-                _NavTile(icon: Icons.assessment_rounded, title: 'Laporan', onTap: () => Navigator.pushNamed(context, '/reports')),
-                _NavTile(icon: Icons.warehouse_rounded, title: 'Stok', onTap: () => Navigator.pushNamed(context, '/stock')),
-                _NavTile(icon: Icons.receipt_long_rounded, title: 'Riwayat', onTap: () => Navigator.pushNamed(context, '/transactions')),
-                _NavTile(icon: Icons.point_of_sale_rounded, title: 'Kas / Register', onTap: () => Navigator.pushNamed(context, '/register')),
-                _NavTile(icon: Icons.pause_circle_outline, title: 'Transaksi Ditahan', onTap: () => Navigator.pushNamed(context, '/parked')),
-                _NavTile(icon: Icons.money_off_rounded, title: 'Pengeluaran', onTap: () => Navigator.pushNamed(context, '/expenses')),
-                _NavTile(icon: Icons.shopping_bag_rounded, title: 'Purchase Order', onTap: () => Navigator.pushNamed(context, '/purchase-orders')),
-                _NavTile(icon: Icons.fact_check_rounded, title: 'Stock Count', onTap: () => Navigator.pushNamed(context, '/stock-counts')),
-                _NavTile(icon: Icons.inventory_rounded, title: 'Riwayat Inventori', onTap: () => Navigator.pushNamed(context, '/inventory-histories')),
-                _NavTile(icon: Icons.payments_rounded, title: 'Pembayaran', onTap: () => Navigator.pushNamed(context, '/payments')),
-                _NavTile(icon: Icons.people_alt_rounded, title: 'Pengguna', onTap: () => Navigator.pushNamed(context, '/users')),
-                _NavTile(icon: Icons.category_rounded, title: 'Master Data', onTap: () => Navigator.pushNamed(context, '/master-data')),
-                _NavTile(icon: Icons.history_rounded, title: 'Log Aktivitas', onTap: () => Navigator.pushNamed(context, '/activity-logs')),
-                _NavTile(icon: Icons.cloud_rounded, title: 'SaaS Dashboard', onTap: () => Navigator.pushNamed(context, '/saas')),
-                _NavTile(icon: Icons.business_rounded, title: 'Tenant', onTap: () => Navigator.pushNamed(context, '/tenants')),
-                _NavTile(icon: Icons.card_membership_rounded, title: 'Paket Langganan', onTap: () => Navigator.pushNamed(context, '/plans')),
-                _NavTile(icon: Icons.receipt_long_rounded, title: 'Invoice Langganan', onTap: () => Navigator.pushNamed(context, '/invoices')),
-                _NavTile(icon: Icons.storage_rounded, title: 'Koneksi Database', onTap: () => Navigator.pushNamed(context, '/db-setup')),
+                _NavTile(icon: Icons.shopping_cart_rounded, title: 'Kasir', onTap: () => AppNavigator.open(context, '/pos')),
+                _NavTile(icon: Icons.inventory_2_rounded, title: 'Produk', onTap: () => AppNavigator.open(context, '/products')),
+                _NavTile(icon: Icons.people_rounded, title: 'Pelanggan', onTap: () => AppNavigator.open(context, '/customers')),
+                _NavTile(icon: Icons.local_shipping_rounded, title: 'Supplier', onTap: () => AppNavigator.open(context, '/suppliers')),
+                _NavTile(icon: Icons.assessment_rounded, title: 'Laporan', onTap: () => AppNavigator.open(context, '/reports')),
+                _NavTile(icon: Icons.warehouse_rounded, title: 'Stok', onTap: () => AppNavigator.open(context, '/stock')),
+                _NavTile(icon: Icons.receipt_long_rounded, title: 'Riwayat', onTap: () => AppNavigator.open(context, '/transactions')),
+                _NavTile(icon: Icons.point_of_sale_rounded, title: 'Kas / Register', onTap: () => AppNavigator.open(context, '/register')),
+                _NavTile(icon: Icons.pause_circle_outline, title: 'Transaksi Ditahan', onTap: () => AppNavigator.open(context, '/parked')),
+                _NavTile(icon: Icons.money_off_rounded, title: 'Pengeluaran', onTap: () => AppNavigator.open(context, '/expenses')),
+                _NavTile(icon: Icons.shopping_bag_rounded, title: 'Purchase Order', onTap: () => AppNavigator.open(context, '/purchase-orders')),
+                _NavTile(icon: Icons.fact_check_rounded, title: 'Stock Count', onTap: () => AppNavigator.open(context, '/stock-counts')),
+                _NavTile(icon: Icons.inventory_rounded, title: 'Riwayat Inventori', onTap: () => AppNavigator.open(context, '/inventory-histories')),
+                _NavTile(icon: Icons.payments_rounded, title: 'Pembayaran', onTap: () => AppNavigator.open(context, '/payments')),
+                _NavTile(icon: Icons.people_alt_rounded, title: 'Pengguna', onTap: () => AppNavigator.open(context, '/users')),
+                _NavTile(icon: Icons.category_rounded, title: 'Master Data', onTap: () => AppNavigator.open(context, '/master-data')),
+                _NavTile(icon: Icons.history_rounded, title: 'Log Aktivitas', onTap: () => AppNavigator.open(context, '/activity-logs')),
+                _NavTile(icon: Icons.cloud_rounded, title: 'SaaS Dashboard', onTap: () => AppNavigator.open(context, '/saas')),
+                _NavTile(icon: Icons.business_rounded, title: 'Tenant', onTap: () => AppNavigator.open(context, '/tenants')),
+                _NavTile(icon: Icons.card_membership_rounded, title: 'Paket Langganan', onTap: () => AppNavigator.open(context, '/plans')),
+                _NavTile(icon: Icons.receipt_long_rounded, title: 'Invoice Langganan', onTap: () => AppNavigator.open(context, '/invoices')),
+                _NavTile(icon: Icons.workspace_premium_rounded, title: 'Langganan Saya', onTap: () => AppNavigator.open(context, '/subscription')),
+                _NavTile(icon: Icons.storage_rounded, title: 'Koneksi Database', onTap: () => AppNavigator.open(context, '/db-setup')),
               ],
             ),
             const SizedBox(height: 20),
@@ -164,7 +167,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   );
                   if (confirm == true && context.mounted) {
                     await context.read<AuthProvider>().logout();
-                    if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
+                    if (context.mounted) {
+                      context.read<SubscriptionProvider>().clear();
+                      Navigator.pushReplacementNamed(context, '/login');
+                    }
                   }
                 },
                 icon: const Icon(Icons.logout_rounded, size: 18),

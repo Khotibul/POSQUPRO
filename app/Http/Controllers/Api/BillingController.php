@@ -24,8 +24,11 @@ class BillingController extends Controller
 
         abort_unless($request->user()->hasAnyRole(['Admin', 'Super Admin']), 403);
 
-        $planService = app(PlanService::class)->setTenant($tenant);
         $subscription = app(SubscriptionService::class);
+        $subscription->syncStatus($tenant);
+        $tenant->refresh();
+
+        $planService = app(PlanService::class)->setTenant($tenant);
 
         $invoices = $tenant->invoices()
             ->with('plan:id,name')

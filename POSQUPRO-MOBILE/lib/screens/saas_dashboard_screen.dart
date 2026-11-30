@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api_service.dart';
+import '../core/app_navigator.dart';
 import '../core/theme.dart';
 
 class SaasDashboardScreen extends StatefulWidget {
@@ -194,7 +195,7 @@ class _SaasDashboardScreenState extends State<SaasDashboardScreen> {
   Widget _quickNav(BuildContext context, String label, IconData icon, String route) {
     return Expanded(
       child: GestureDetector(
-        onTap: () => Navigator.pushNamed(context, route),
+        onTap: () => AppNavigator.open(context, route),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(

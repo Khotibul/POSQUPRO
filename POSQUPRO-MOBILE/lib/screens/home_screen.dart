@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../core/app_navigator.dart';
 import '../core/theme.dart';
 import '../models/subscription.dart';
 import '../providers/auth_provider.dart';
@@ -75,6 +76,7 @@ String? _featureForRoute(String route) => switch (route) {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
+  final Set<int> _visitedTabs = {0};
 
   @override
   void initState() {
@@ -110,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    Navigator.pushNamed(context, action.route);
+    AppNavigator.open(context, action.route);
   }
 
   void _showUpgradeDialog(String label) {
@@ -124,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
           FilledButton(
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.pushNamed(context, '/subscription');
+              AppNavigator.open(context, '/subscription');
             },
             child: const Text('Lihat paket'),
           ),
@@ -243,19 +245,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _selectTab(int index) {
+    if (index == _currentIndex) return;
+    setState(() {
+      _currentIndex = index;
+      _visitedTabs.add(index);
+    });
+  }
+
   Widget _buildBody() {
-    switch (_currentIndex) {
-      case 0:
-        return _DashboardTab(onRefresh: _refresh, onOpenAction: _openAction, onShowAll: _showAllMenu);
-      case 1:
-        return const ProductsScreen(embedded: true);
-      case 2:
-        return const TransactionsScreen(embedded: true);
-      case 3:
-        return const SettingsScreen(embedded: true);
-      default:
-        return _DashboardTab(onRefresh: _refresh, onOpenAction: _openAction, onShowAll: _showAllMenu);
-    }
+    // IndexedStack menjaga state filter, scroll, dan data tiap tab. Tab baru
+    // dibangun saat pertama kali dibuka, jadi startup tetap ringan.
+    return IndexedStack(
+      index: _currentIndex,
+      children: [
+        _DashboardTab(onRefresh: _refresh, onOpenAction: _openAction, onShowAll: _showAllMenu),
+        _visitedTabs.contains(1) ? const ProductsScreen(embedded: true) : const SizedBox.shrink(),
+        _visitedTabs.contains(2) ? const TransactionsScreen(embedded: true) : const SizedBox.shrink(),
+        _visitedTabs.contains(3) ? const SettingsScreen(embedded: true) : const SizedBox.shrink(),
+      ],
+    );
   }
 
   Widget _buildSideNav() {
@@ -287,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
             for (var i = 0; i < items.length; i++) _buildSideNavItem(i, items[i].$1, items[i].$2),
             const Spacer(),
             PressableScale(
-              onTap: () => Navigator.pushNamed(context, '/pos'),
+              onTap: () => AppNavigator.open(context, '/pos'),
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 width: 48,
@@ -310,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildSideNavItem(int index, IconData icon, String label) {
     final isSelected = _currentIndex == index;
     return PressableScale(
-      onTap: () => setState(() => _currentIndex = index),
+      onTap: () => _selectTab(index),
       borderRadius: BorderRadius.circular(14),
       child: Container(
         width: 66,
@@ -367,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final isSelected = _currentIndex == index;
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => _currentIndex = index),
+        onTap: () => _selectTab(index),
         borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -394,7 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildNavCenterButton() {
     return Expanded(
       child: PressableScale(
-        onTap: () => Navigator.pushNamed(context, '/pos'),
+        onTap: () => AppNavigator.open(context, '/pos'),
         borderRadius: BorderRadius.circular(18),
         child: Container(
           width: 50,
@@ -456,7 +465,7 @@ class _DashboardTab extends StatelessWidget {
               sliver: SliverToBoxAdapter(
                 child: _SubscriptionBanner(
                   snapshot: subscription.subscription!,
-                  onTap: () => Navigator.pushNamed(context, '/subscription'),
+                  onTap: () => AppNavigator.open(context, '/subscription'),
                 ),
               ),
             ),
@@ -540,7 +549,7 @@ class _DashboardTab extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.pushNamed(context, '/transactions'),
+                    onPressed: () => AppNavigator.open(context, '/transactions'),
                     style: TextButton.styleFrom(foregroundColor: AppColors.secondaryDark),
                     child: const Text('Lihat semua', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                   ),

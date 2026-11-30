@@ -7,7 +7,8 @@ import 'db_setup_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   final VoidCallback? onInitializationComplete;
-  const SplashScreen({super.key, this.onInitializationComplete});
+  final bool autoNavigate;
+  const SplashScreen({super.key, this.onInitializationComplete, this.autoNavigate = true});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -26,10 +27,12 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     );
     _controller.forward();
 
-    Future.delayed(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      _checkAndGo();
-    });
+    if (widget.autoNavigate) {
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (!mounted) return;
+        _checkAndGo();
+      });
+    }
   }
 
   Future<void> _goNext() async {

@@ -99,71 +99,69 @@ class PosquproApp extends StatelessWidget {
         theme: AppTheme.lightTheme,
         home: const SplashOrLoginWrapper(),
         onGenerateRoute: (settings) {
-          switch (settings.name) {
-            case '/db-setup':
-              return MaterialPageRoute(builder: (_) => DbSetupScreen(onConfigured: () {}));
-            case '/login':
-              return MaterialPageRoute(builder: (_) => const LoginScreen());
-            case '/daftar':
-              return MaterialPageRoute(builder: (_) => const SignupScreen());
-            case '/home':
-              return MaterialPageRoute(builder: (_) => const HomeScreen());
-            case '/pos':
-              return MaterialPageRoute(builder: (_) => const PosScreen());
-            case '/register':
-              return MaterialPageRoute(builder: (_) => const RegisterScreen());
-            case '/parked':
-              return MaterialPageRoute(builder: (_) => const ParkedScreen());
-            case '/expenses':
-              return MaterialPageRoute(builder: (_) => const ExpensesScreen());
-            case '/purchase-orders':
-              return MaterialPageRoute(builder: (_) => const PurchaseOrdersScreen());
-            case '/stock-counts':
-              return MaterialPageRoute(builder: (_) => const StockCountsScreen());
-            case '/users':
-              return MaterialPageRoute(builder: (_) => const UsersScreen());
-            case '/master-data':
-              return MaterialPageRoute(builder: (_) => const MasterDataScreen());
-            case '/activity-logs':
-              return MaterialPageRoute(builder: (_) => const ActivityLogsScreen());
-            case '/saas':
-              return MaterialPageRoute(builder: (_) => const SaasDashboardScreen());
-            case '/tenants':
-              return MaterialPageRoute(builder: (_) => const TenantsScreen());
-            case '/plans':
-              return MaterialPageRoute(builder: (_) => const PlansScreen());
-            case '/invoices':
-              return MaterialPageRoute(builder: (_) => const InvoicesScreen());
-            case '/inventory-histories':
-              return MaterialPageRoute(builder: (_) => const InventoryHistoryScreen());
-            case '/payments':
-              return MaterialPageRoute(builder: (_) => const PaymentsScreen());
-            case '/products':
-              return MaterialPageRoute(builder: (_) => const ProductsScreen());
-            case '/customers':
-              return MaterialPageRoute(builder: (_) => const CustomersScreen());
-            case '/suppliers':
-              return MaterialPageRoute(builder: (_) => const SuppliersScreen());
-            case '/transactions':
-              return MaterialPageRoute(builder: (_) => const TransactionsScreen());
-            case '/reports':
-              return MaterialPageRoute(builder: (_) => const ReportsScreen());
-            case '/stock':
-              return MaterialPageRoute(builder: (_) => const StockScreen());
-            case '/settings':
-              return MaterialPageRoute(builder: (_) => const SettingsScreen());
-            case '/printer-settings':
-              return MaterialPageRoute(builder: (_) => const PrinterSettingsScreen());
-            case '/subscription':
-              return MaterialPageRoute(builder: (_) => const SubscriptionScreen());
-            default:
-              return MaterialPageRoute(builder: (_) => const LoginScreen());
+          final page = _pageForRoute(settings.name);
+          if (page == null) {
+            return MaterialPageRoute(builder: (_) => const LoginScreen());
           }
+
+          // Transisi ringan 170 ms: perpindahan menu terasa instan tanpa
+          // menghilangkan konteks halaman asal.
+          return PageRouteBuilder(
+            settings: settings,
+            transitionDuration: const Duration(milliseconds: 170),
+            reverseTransitionDuration: const Duration(milliseconds: 130),
+            pageBuilder: (_, __, ___) => page,
+            transitionsBuilder: (_, animation, __, child) {
+              final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+              return FadeTransition(
+                opacity: curved,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.015),
+                    end: Offset.zero,
+                  ).animate(curved),
+                  child: child,
+                ),
+              );
+            },
+          );
         },
       ),
     );
   }
 }
+
+Widget? _pageForRoute(String? name) => switch (name) {
+      '/db-setup' => DbSetupScreen(onConfigured: () {}),
+      '/login' => const LoginScreen(),
+      '/daftar' => const SignupScreen(),
+      '/home' => const HomeScreen(),
+      '/pos' => const PosScreen(),
+      '/register' => const RegisterScreen(),
+      '/parked' => const ParkedScreen(),
+      '/expenses' => const ExpensesScreen(),
+      '/purchase-orders' => const PurchaseOrdersScreen(),
+      '/stock-counts' => const StockCountsScreen(),
+      '/users' => const UsersScreen(),
+      '/master-data' => const MasterDataScreen(),
+      '/activity-logs' => const ActivityLogsScreen(),
+      '/saas' => const SaasDashboardScreen(),
+      '/tenants' => const TenantsScreen(),
+      '/plans' => const PlansScreen(),
+      '/invoices' => const InvoicesScreen(),
+      '/inventory-histories' => const InventoryHistoryScreen(),
+      '/payments' => const PaymentsScreen(),
+      '/products' => const ProductsScreen(),
+      '/customers' => const CustomersScreen(),
+      '/suppliers' => const SuppliersScreen(),
+      '/transactions' => const TransactionsScreen(),
+      '/reports' => const ReportsScreen(),
+      '/stock' => const StockScreen(),
+      '/settings' => const SettingsScreen(),
+      '/printer-settings' => const PrinterSettingsScreen(),
+      '/subscription' => const SubscriptionScreen(),
+      _ => null,
+    };
 
 class SplashOrLoginWrapper extends StatefulWidget {
   const SplashOrLoginWrapper({super.key});
@@ -182,12 +180,22 @@ class _SplashOrLoginWrapperState extends State<SplashOrLoginWrapper> {
   }
 
   Future<void> _init() async {
+    final started = DateTime.now();
     final auth = context.read<AuthProvider>();
     final db = context.read<LocalDatabaseProvider>();
-    await db.initFromSaved();
-    final isLoggedIn = await auth.tryAutoLogin();
 
-    await Future.delayed(const Duration(seconds: 2));
+    // Baca konfigurasi lokal dan validasi sesi paralel, bukan berurutan.
+    final results = await Future.wait<Object>([
+      db.initFromSaved().then((_) => false),
+      auth.tryAutoLogin(),
+    ]);
+    final isLoggedIn = results.last == true;
+
+    // Splash singkat saja; sisa waktu tidak menahan pengguna yang sudah siap.
+    final elapsed = DateTime.now().difference(started);
+    if (elapsed < const Duration(milliseconds: 650)) {
+      await Future.delayed(const Duration(milliseconds: 650) - elapsed);
+    }
 
     if (!mounted) return;
     setState(() => _showSplash = false);
@@ -202,7 +210,7 @@ class _SplashOrLoginWrapperState extends State<SplashOrLoginWrapper> {
   @override
   Widget build(BuildContext context) {
     if (_showSplash) {
-      return const SplashScreen(onInitializationComplete: null);
+      return const SplashScreen(autoNavigate: false);
     }
     return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }

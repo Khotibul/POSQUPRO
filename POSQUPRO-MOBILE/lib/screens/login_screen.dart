@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_service.dart';
+import '../core/app_navigator.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 
@@ -282,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 18),
                         Center(
                           child: TextButton(
-                            onPressed: () => Navigator.pushNamed(context, '/daftar'),
+                            onPressed: () => AppNavigator.open(context, '/daftar'),
                             child: RichText(
                               text: TextSpan(
                                 style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),

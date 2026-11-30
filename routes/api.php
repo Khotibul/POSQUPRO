@@ -199,6 +199,9 @@ Route::name('api.')->group(function () {
                 return response()->json(['subscription' => null, 'limits' => null]);
             }
 
+            app(SubscriptionService::class)->syncStatus($tenant);
+            $tenant->refresh();
+
             $planService = app(PlanService::class)->setTenant($tenant);
 
             return response()->json([
@@ -270,7 +273,6 @@ Route::name('api.')->group(function () {
             Route::get('reports/sales', [ReportController::class, 'sales']);
             Route::get('reports/inventory', [ReportController::class, 'inventory']);
         });
-
 
         // SaaS management (mirrors web Saas/Tenant/Plan/Invoice controllers, JSON for mobile)
         Route::get('saas/dashboard', [SaasController::class, 'dashboard']);

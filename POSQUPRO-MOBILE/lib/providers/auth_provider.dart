@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/api_service.dart';
@@ -20,12 +21,26 @@ class AuthProvider extends ChangeNotifier {
     final token = prefs.getString(AppConstants.tokenKey);
     if (token == null || token.isEmpty) return false;
 
+    User? cachedUser;
+    final cachedRaw = prefs.getString(AppConstants.userKey);
+    if (cachedRaw != null && cachedRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(cachedRaw);
+        if (decoded is Map) {
+          cachedUser = User.fromJson(Map<String, dynamic>.from(decoded));
+        }
+      } catch (_) {
+        // Data cache rusak: abaikan dan andalkan respons server.
+      }
+    }
+
     _api.setToken(token);
     try {
       final res = await _api.get(ApiConstants.userUrl);
       if (res['success'] == true) {
         final userData = res['data'];
         _user = User.fromJson(userData);
+        await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
         notifyListeners();
         return true;
       }
@@ -35,10 +50,21 @@ class AuthProvider extends ChangeNotifier {
       // login ulang ketika koneksi kembali.
       if (res['unauthorized'] == true) {
         await prefs.remove(AppConstants.tokenKey);
+        await prefs.remove(AppConstants.userKey);
         _api.setToken(null);
+        return false;
       }
     } catch (_) {
-      _api.setToken(null);
+      // Jaringan bermasalah; lanjut memakai sesi cache di bawah.
+    }
+
+    // Mode offline / server sementara tidak terjangkau: buka aplikasi dengan
+    // identitas terakhir agar kasir tetap bisa bekerja dan tidak terlempar
+    // ke halaman login.
+    if (cachedUser != null) {
+      _user = cachedUser;
+      notifyListeners();
+      return true;
     }
 
     return false;
@@ -62,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setString(AppConstants.tokenKey, token);
         _api.setToken(token);
         _user = User.fromJson(data['user']);
+        await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
         _isLoading = false;
         notifyListeners();
         return true;
@@ -108,6 +135,7 @@ class AuthProvider extends ChangeNotifier {
         await prefs.setString(AppConstants.tokenKey, token);
         _api.setToken(token);
         _user = User.fromJson(data['user']);
+        await prefs.setString(AppConstants.userKey, jsonEncode(_user!.toJson()));
         _isLoading = false;
         notifyListeners();
         return true;
@@ -132,6 +160,7 @@ class AuthProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(AppConstants.tokenKey);
+    await prefs.remove(AppConstants.userKey);
     _api.setToken(null);
     _user = null;
     notifyListeners();
