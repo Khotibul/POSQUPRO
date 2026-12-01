@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Services\PlanService;
 use App\Services\ProductPhotoService;
 use App\Services\ProductService;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class ProductController extends Controller
@@ -37,10 +39,12 @@ class ProductController extends Controller
             ], 403);
         }
 
+        $tenantId = TenantContext::id();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'sku' => ['nullable', 'string', 'unique:products,sku'],
-            'barcode' => ['nullable', 'string', 'unique:products,barcode'],
+            'sku' => ['nullable', 'string', Rule::unique('products', 'sku')->where(fn ($query) => $tenantId ? $query->where('tenant_id', $tenantId) : $query->whereNull('tenant_id'))],
+            'barcode' => ['nullable', 'string', Rule::unique('products', 'barcode')->where(fn ($query) => $tenantId ? $query->where('tenant_id', $tenantId) : $query->whereNull('tenant_id'))],
             'category_id' => ['nullable', 'exists:categories,id'],
             'unit_quantity_id' => ['nullable', 'exists:unit_quantities,id'],
             'tax_id' => ['nullable', 'exists:taxes,id'],
@@ -66,10 +70,12 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
+        $tenantId = TenantContext::id();
+
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'sku' => ['sometimes', 'string', 'unique:products,sku,'.$product->id],
-            'barcode' => ['nullable', 'string', 'unique:products,barcode,'.$product->id],
+            'sku' => ['sometimes', 'string', Rule::unique('products', 'sku')->ignore($product->id)->where(fn ($query) => $tenantId ? $query->where('tenant_id', $tenantId) : $query->whereNull('tenant_id'))],
+            'barcode' => ['nullable', 'string', Rule::unique('products', 'barcode')->ignore($product->id)->where(fn ($query) => $tenantId ? $query->where('tenant_id', $tenantId) : $query->whereNull('tenant_id'))],
             'category_id' => ['nullable', 'exists:categories,id'],
             'unit_quantity_id' => ['nullable', 'exists:unit_quantities,id'],
             'tax_id' => ['nullable', 'exists:taxes,id'],

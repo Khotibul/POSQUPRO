@@ -22,7 +22,7 @@ class BillingController extends Controller
             return response()->json(['subscription' => null, 'limits' => null, 'plans' => []]);
         }
 
-        abort_unless($request->user()->hasAnyRole(['Admin', 'Super Admin']), 403);
+        abort_unless($request->user()->hasAnyRole(['Owner', 'Admin', 'Super Admin']), 403);
 
         $subscription = app(SubscriptionService::class);
         $subscription->syncStatus($tenant);
@@ -70,7 +70,7 @@ class BillingController extends Controller
 
     public function checkout(Request $request, BillingService $billing): JsonResponse
     {
-        abort_unless($request->user()->hasAnyRole(['Admin', 'Super Admin']), 403);
+        abort_unless($request->user()->hasAnyRole(['Owner', 'Admin', 'Super Admin']), 403);
 
         $tenant = $request->user()->tenant;
         if (! $tenant) {

@@ -24,7 +24,7 @@ class BillingController extends Controller
             return redirect()->route('plans.index');
         }
 
-        abort_unless($request->user()->hasAnyRole(['Admin', 'Super Admin']), 403);
+        abort_unless($request->user()->hasAnyRole(['Owner', 'Admin', 'Super Admin']), 403);
 
         $planService = app(PlanService::class)->setTenant($tenant);
         $subscription = app(SubscriptionService::class);
@@ -50,7 +50,7 @@ class BillingController extends Controller
 
     public function checkout(Request $request, BillingService $billing)
     {
-        abort_unless($request->user()->hasAnyRole(['Admin', 'Super Admin']), 403);
+        abort_unless($request->user()->hasAnyRole(['Owner', 'Admin', 'Super Admin']), 403);
 
         $tenant = $request->user()->tenant;
         if (! $tenant) {

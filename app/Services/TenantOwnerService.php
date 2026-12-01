@@ -33,7 +33,7 @@ class TenantOwnerService
             'password' => $plainPassword,
             'password_hash' => Hash::make($plainPassword),
             'branch_id' => 1,
-            'role' => 'ADMIN',
+            'role' => 'OWNER',
             'active' => 1,
             'tenant_id' => $tenant->id,
         ];
@@ -48,7 +48,9 @@ class TenantOwnerService
         }
 
         $admin = User::create($adminData);
-        if (class_exists(Role::class) && Role::where('name', 'Admin')->exists()) {
+        if (class_exists(Role::class) && Role::where('name', 'Owner')->exists()) {
+            $admin->assignRole('Owner');
+        } else {
             $admin->assignRole('Admin');
         }
         $tenant->update(['owner_id' => $admin->id]);

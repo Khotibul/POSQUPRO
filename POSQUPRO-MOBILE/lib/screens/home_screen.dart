@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../core/app_navigator.dart';
 import '../core/theme.dart';
 import '../models/subscription.dart';
+import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../providers/local_database_provider.dart';
 import '../providers/settings_provider.dart';
@@ -25,38 +26,42 @@ class _Action {
   final String label;
   final String route;
   final List<Color> colors;
+  final String? permission;
 
-  const _Action(this.icon, this.label, this.route, this.colors);
+  const _Action(this.icon, this.label, this.route, this.colors,
+      {this.permission});
+}
+
+/// Menu mengikuti role tenant dari server. Super Admin mengelola platform di
+/// website dan tidak memakai aplikasi mobile, jadi menu SaaS tidak ditampilkan.
+bool _canUseAction(_Action action, User? user) {
+  if (action.permission == null) return true;
+  return user?.hasPermission(action.permission!) ?? false;
 }
 
 const _primaryActions = <_Action>[
-  _Action(Icons.add_shopping_cart_rounded, 'Kasir', '/pos', [Color(0xFF14685B), Color(0xFF0B3F39)]),
-  _Action(Icons.inventory_2_rounded, 'Produk', '/products', [Color(0xFF3D6E8F), Color(0xFF274B63)]),
-  _Action(Icons.people_rounded, 'Pelanggan', '/customers', [Color(0xFFB08D57), Color(0xFF8A6C3E)]),
-  _Action(Icons.receipt_long_rounded, 'Riwayat', '/transactions', [Color(0xFF7A6A9B), Color(0xFF54466F)]),
-  _Action(Icons.point_of_sale_rounded, 'Kas & Shift', '/register', [Color(0xFF2F8F7B), Color(0xFF1B6255)]),
-  _Action(Icons.pause_circle_outline_rounded, 'Ditahan', '/parked', [Color(0xFF8D9A95), Color(0xFF5B6A65)]),
-  _Action(Icons.assessment_rounded, 'Laporan', '/reports', [Color(0xFFC08A2E), Color(0xFF8F651F)]),
+  _Action(Icons.add_shopping_cart_rounded, 'Kasir', '/pos', [Color(0xFF14685B), Color(0xFF0B3F39)], permission: 'pos.access'),
+  _Action(Icons.inventory_2_rounded, 'Produk', '/products', [Color(0xFF3D6E8F), Color(0xFF274B63)], permission: 'products.view'),
+  _Action(Icons.people_rounded, 'Pelanggan', '/customers', [Color(0xFFB08D57), Color(0xFF8A6C3E)], permission: 'customers.view'),
+  _Action(Icons.receipt_long_rounded, 'Riwayat', '/transactions', [Color(0xFF7A6A9B), Color(0xFF54466F)], permission: 'transactions.view'),
+  _Action(Icons.point_of_sale_rounded, 'Kas & Shift', '/register', [Color(0xFF2F8F7B), Color(0xFF1B6255)], permission: 'pos.access'),
+  _Action(Icons.pause_circle_outline_rounded, 'Ditahan', '/parked', [Color(0xFF8D9A95), Color(0xFF5B6A65)], permission: 'pos.access'),
+  _Action(Icons.assessment_rounded, 'Laporan', '/reports', [Color(0xFFC08A2E), Color(0xFF8F651F)], permission: 'reports.view'),
   _Action(Icons.grid_view_rounded, 'Semua Menu', '__all__', [Color(0xFF3B4A55), Color(0xFF1F2A31)]),
 ];
 
 const _allActions = <_Action>[
   ..._primaryActions,
-  _Action(Icons.money_off_rounded, 'Pengeluaran', '/expenses', [Color(0xFFB8463B), Color(0xFF8A2F27)]),
-  _Action(Icons.shopping_bag_rounded, 'Purchase Order', '/purchase-orders', [Color(0xFF2F7F8F), Color(0xFF1C5965)]),
-  _Action(Icons.fact_check_rounded, 'Stock Count', '/stock-counts', [Color(0xFF6B8E4E), Color(0xFF486532)]),
-  _Action(Icons.category_rounded, 'Master Data', '/master-data', [Color(0xFF6366A8), Color(0xFF41437A)]),
-  _Action(Icons.settings_rounded, 'Pengaturan', '/settings', [Color(0xFF64748B), Color(0xFF3F4C5C)]),
-  _Action(Icons.people_alt_rounded, 'Pengguna', '/users', [Color(0xFFB07A3E), Color(0xFF7F5324)]),
-  _Action(Icons.local_shipping_rounded, 'Supplier', '/suppliers', [Color(0xFF4B7C9E), Color(0xFF2F5570)]),
-  _Action(Icons.history_rounded, 'Riwayat Inventori', '/inventory-histories', [Color(0xFF7B8B5A), Color(0xFF54613A)]),
-  _Action(Icons.payments_rounded, 'Pembayaran', '/payments', [Color(0xFF3E8B6D), Color(0xFF26634B)]),
-  _Action(Icons.cloud_rounded, 'SaaS Dashboard', '/saas', [Color(0xFF4C6F8F), Color(0xFF2E4A63)]),
-  _Action(Icons.business_rounded, 'Tenant', '/tenants', [Color(0xFF8B6C4A), Color(0xFF5E462C)]),
-  _Action(Icons.card_membership_rounded, 'Paket', '/plans', [Color(0xFF9A7B3F), Color(0xFF6B5326)]),
-  _Action(Icons.description_rounded, 'Invoice Langganan', '/invoices', [Color(0xFF6F6F8F), Color(0xFF484862)]),
+  _Action(Icons.money_off_rounded, 'Pengeluaran', '/expenses', [Color(0xFFB8463B), Color(0xFF8A2F27)], permission: 'expenses.view'),
+  _Action(Icons.shopping_bag_rounded, 'Purchase Order', '/purchase-orders', [Color(0xFF2F7F8F), Color(0xFF1C5965)], permission: 'inventory.manage'),
+  _Action(Icons.fact_check_rounded, 'Stock Count', '/stock-counts', [Color(0xFF6B8E4E), Color(0xFF486532)], permission: 'inventory.manage'),
+  _Action(Icons.category_rounded, 'Master Data', '/master-data', [Color(0xFF6366A8), Color(0xFF41437A)], permission: 'categories.manage'),
+  _Action(Icons.settings_rounded, 'Pengaturan', '/settings', [Color(0xFF64748B), Color(0xFF3F4C5C)], permission: 'settings.manage'),
+  _Action(Icons.people_alt_rounded, 'Pengguna', '/users', [Color(0xFFB07A3E), Color(0xFF7F5324)], permission: 'users.view'),
+  _Action(Icons.local_shipping_rounded, 'Supplier', '/suppliers', [Color(0xFF4B7C9E), Color(0xFF2F5570)], permission: 'suppliers.view'),
+  _Action(Icons.history_rounded, 'Riwayat Inventori', '/inventory-histories', [Color(0xFF7B8B5A), Color(0xFF54613A)], permission: 'inventory.view'),
+  _Action(Icons.payments_rounded, 'Pembayaran', '/payments', [Color(0xFF3E8B6D), Color(0xFF26634B)], permission: 'payments.view'),
   _Action(Icons.workspace_premium_rounded, 'Langganan Saya', '/subscription', [Color(0xFFB08D57), Color(0xFF7A5B2E)]),
-  _Action(Icons.storage_rounded, 'Koneksi Database', '/db-setup', [Color(0xFF4A7C74), Color(0xFF2C554E)]),
 ];
 
 /// Fitur paket yang menjaga akses menu di klien. Server tetap menjadi
@@ -137,10 +142,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showAllMenu(BuildContext context) {
     final subscription = context.read<SubscriptionProvider>();
+    final user = context.read<AuthProvider>().user;
     final actions = _allActions
         .where((action) {
           final feature = _featureForRoute(action.route);
-          return feature == null || subscription.hasFeature(feature);
+          return _canUseAction(action, user) &&
+              (feature == null || subscription.hasFeature(feature));
         })
         .toList();
 
@@ -436,7 +443,8 @@ class _DashboardTab extends StatelessWidget {
     final actions = _primaryActions
         .where((action) {
           final feature = _featureForRoute(action.route);
-          return feature == null || subscription.hasFeature(feature);
+          return _canUseAction(action, auth.user) &&
+              (feature == null || subscription.hasFeature(feature));
         })
         .toList();
     final isDesktop = Responsive.isDesktop(context);

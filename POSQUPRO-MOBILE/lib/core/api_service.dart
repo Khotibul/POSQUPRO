@@ -15,6 +15,7 @@ class ApiService {
   static const Duration _uploadTimeout = Duration(seconds: 60);
 
   String? _token;
+  bool _tokenLoaded = false;
   String _baseUrl = AppConstants.defaultBaseUrl;
 
   String get baseUrl => _baseUrl;
@@ -38,6 +39,7 @@ class ApiService {
 
   void setToken(String? token) {
     _token = token;
+    _tokenLoaded = true;
   }
 
   void setBaseUrl(String url) {
@@ -51,8 +53,13 @@ class ApiService {
   }
 
   Future<Map<String, String>> _headers() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(AppConstants.tokenKey);
+    // Token disimpan di memori setelah login/auto-login; hindari membaca
+    // SharedPreferences pada setiap request agar respons menu lebih cepat.
+    if (!_tokenLoaded) {
+      final prefs = await SharedPreferences.getInstance();
+      _token = prefs.getString(AppConstants.tokenKey);
+      _tokenLoaded = true;
+    }
     final headers = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',

@@ -12,6 +12,7 @@ class ProductProvider extends ChangeNotifier {
   List<Category> _categories = [];
   List<Product> _filteredProducts = [];
   bool _isLoading = false;
+  bool _refreshQueued = false;
   bool _hasMore = true;
   int _currentPage = 1;
   String _searchQuery = '';
@@ -77,6 +78,13 @@ class ProductProvider extends ChangeNotifier {
 
   Future<void> loadProducts({bool refresh = false}) async {
     if (refresh) {
+      // Jangan buang refresh saat request sebelumnya masih berjalan; antrekan
+      // agar produk/foto yang baru diunggah tetap muncul setelah request itu
+      // selesai.
+      if (_isLoading) {
+        _refreshQueued = true;
+        return;
+      }
       _currentPage = 1;
       _hasMore = true;
       _products = [];
@@ -94,7 +102,9 @@ class ProductProvider extends ChangeNotifier {
         'per_page': '20',
       };
       if (_searchQuery.isNotEmpty) params['search'] = _searchQuery;
-      if (_selectedCategoryId != null) params['category_id'] = _selectedCategoryId.toString();
+      if (_selectedCategoryId != null) {
+        params['category_id'] = _selectedCategoryId.toString();
+      }
 
       final res = await _api.get(ApiConstants.products, queryParams: params);
 
@@ -120,11 +130,17 @@ class ProductProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    if (_refreshQueued) {
+      _refreshQueued = false;
+      await loadProducts(refresh: true);
+    }
   }
 
   Future<void> loadCategories() async {
     try {
-      final res = await _api.get(ApiConstants.categories, queryParams: {'per_page': '200'});
+      final res = await _api
+          .get(ApiConstants.categories, queryParams: {'per_page': '200'});
       if (res['success'] == true) {
         final items = (res['data']['data'] as List<dynamic>? ?? [])
             .map((e) => Category.fromJson(e))

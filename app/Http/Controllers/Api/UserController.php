@@ -5,15 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PlanService;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
     public function index()
     {
-        return User::with('roles')->latest()->paginate(15);
+        return User::with('roles')
+            ->when(TenantContext::id(), fn ($query, $tenantId) => $query->where('tenant_id', $tenantId))
+            ->latest()
+            ->paginate(15);
     }
 
     public function store(Request $request)
@@ -63,14 +68,42 @@ class UserController extends Controller
         }
         $user = User::create(collect($data)->except('roles')->toArray());
         if (! empty($data['roles'])) {
-            $user->syncRoles($data['roles']);
+            $user->syncRoles($this->allowedRoles($data['roles']));
         }
 
         return $user->load('roles');
     }
 
+    /**
+     * Tenant users can never grant the platform Super Admin role.
+     *
+     * @param  array<int, string>  $roles
+     * @return array<int, string>
+     */
+    private function allowedRoles(array $roles): array
+    {
+        if (auth()->user()?->hasRole('Super Admin')) {
+            return $roles;
+        }
+
+        return array_values(array_filter(
+            $roles,
+            fn (string $role) => $role !== 'Super Admin' && Role::where('name', $role)->exists(),
+        ));
+    }
+
+    private function authorizeTenant(User $user): void
+    {
+        $tenantId = TenantContext::id();
+        if ($tenantId !== null && (int) $user->tenant_id !== $tenantId) {
+            abort(404);
+        }
+    }
+
     public function show(User $user)
     {
+        $this->authorizeTenant($user);
+
         return $user->load('roles');
     }
 
@@ -83,9 +116,10 @@ class UserController extends Controller
         if (! Schema::hasColumn('users', 'is_active')) {
             unset($data['is_active']);
         }
+        $this->authorizeTenant($user);
         $user->update(collect($data)->except('roles')->toArray());
         if (isset($data['roles'])) {
-            $user->syncRoles($data['roles']);
+            $user->syncRoles($this->allowedRoles($data['roles']));
         }
 
         return $user->load('roles');
@@ -93,6 +127,7 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        $this->authorizeTenant($user);
         $user->delete();
 
         return response()->json(['message' => 'deleted']);

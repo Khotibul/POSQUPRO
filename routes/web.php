@@ -28,6 +28,7 @@ use App\Models\TransactionItem;
 use App\Models\UnitQuantity;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -64,7 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // POS - Kasir (role: Cashier, Super Admin, Admin) - menu page, bukan popup (hemat memori)
-    Route::middleware('plan.feature:pos')->group(function () {
+    Route::middleware(['plan.feature:pos', 'permission:pos.access'])->group(function () {
         Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
         Route::get('/pos/checkout', [PosController::class, 'checkoutPage'])->name('pos.checkout.page');
         Route::get('/pos/park', [PosController::class, 'parkPage'])->name('pos.park.page');
@@ -97,14 +98,14 @@ Route::middleware('auth')->group(function () {
             'suppliers' => Supplier::all(),
             'filters' => $request->only(['search', 'category_id', 'type']),
         ]);
-    })->middleware('plan.feature:products')->name('web.products.index');
+    })->middleware(['plan.feature:products', 'permission:products.view'])->name('web.products.index');
 
     // Customers
     Route::get('/customers', function () {
         return Inertia::render('Customers/Index', [
             'customers' => Customer::latest()->paginate(15),
         ]);
-    })->middleware('plan.feature:customers')->name('web.customers.index');
+    })->middleware(['plan.feature:customers', 'permission:customers.view'])->name('web.customers.index');
 
     // Inventory - tampil sesuai DB (jika inventory_histories kosong, tampilkan stock_movements Java)
     Route::get('/inventory', function () {
@@ -118,10 +119,10 @@ Route::middleware('auth')->group(function () {
             'products' => Product::with(['category', 'unitQuantity'])->latest()->paginate(15),
             'histories' => $histories,
         ]);
-    })->middleware('plan.feature:inventory')->name('inventory.index');
+    })->middleware(['plan.feature:inventory', 'permission:inventory.view'])->name('inventory.index');
 
     // Transactions
-    Route::get('/transactions', [TransactionController::class, 'index'])->middleware('plan.feature:pos')->name('web.transactions.index');
+    Route::get('/transactions', [TransactionController::class, 'index'])->middleware(['plan.feature:pos', 'permission:transactions.view'])->name('web.transactions.index');
 
     // Reports
     Route::get('/reports', function () {
@@ -143,29 +144,34 @@ Route::middleware('auth')->group(function () {
                 ->groupBy('product_id')->orderByDesc('qty')->with('product')->limit(10)->get(),
             // Java `payments` table links via sale_id (no transaction_id column)
             'paymentBreakdown' => DB::table('payments')
+                ->when(TenantContext::id(), fn ($q, $tenantId) => $q->where('tenant_id', $tenantId))
                 ->whereDate('created_at', today())
                 ->select('method', DB::raw('SUM(amount) as total'))
                 ->groupBy('method')->get(),
         ]);
-    })->middleware('plan.feature:reports')->name('reports.index');
+    })->middleware(['plan.feature:reports', 'permission:reports.view'])->name('reports.index');
 
     // Users & RBAC
     Route::get('/users', function (Request $request) {
+        $viewer = $request->user();
+        $isSuperAdmin = $viewer->hasRole('Super Admin');
+
         return Inertia::render('Users/Index', [
             'users' => User::with('roles')
+                ->when(! $isSuperAdmin, fn ($q) => $q->where('tenant_id', $viewer->tenant_id))
                 ->when($request->tenant_id, fn ($q, $v) => $q->where('tenant_id', $v))
                 ->paginate(15)
                 ->withQueryString(),
-            'roles' => Role::all(),
+            'roles' => Role::when(! $isSuperAdmin, fn ($q) => $q->where('name', '!=', 'Super Admin'))->get(),
             'tenantId' => $request->tenant_id,
         ]);
-    })->middleware('plan.feature:users')->name('web.users.index');
+    })->middleware(['plan.feature:users', 'permission:users.view'])->name('web.users.index');
 
     Route::get('/suppliers', function () {
         return Inertia::render('Suppliers/Index', [
             'suppliers' => Supplier::paginate(15),
         ]);
-    })->middleware('plan.feature:suppliers')->name('web.suppliers.index');
+    })->middleware(['plan.feature:suppliers', 'permission:suppliers.view'])->name('web.suppliers.index');
 
     // Expenses - shared Java/desktop table (pengeluaran operasional/kas)
     Route::get('/expenses', function () {
@@ -174,19 +180,21 @@ Route::middleware('auth')->group(function () {
             'totalMonth' => Expense::whereMonth('created_at', now()->month)->sum('amount'),
             'branches' => Schema::hasTable('branches') ? Branch::select('id', 'name')->get() : [],
         ]);
-    })->middleware('plan.feature:expenses')->name('web.expenses.index');
+    })->middleware(['plan.feature:expenses', 'permission:expenses.view'])->name('web.expenses.index');
 
     // New pos-next-js features
-    Route::get('/register', [RegisterController::class, 'index'])->name('register.index');
-    Route::get('/parked-transactions', [ParkedTransactionController::class, 'index'])->name('web.parked-transactions.index');
-    Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->middleware('plan.feature:purchase_orders')->name('web.purchase-orders.index');
-    Route::get('/stock-counts', [StockCountController::class, 'index'])->middleware('plan.feature:stock_counts')->name('web.stock-counts.index');
-    Route::get('/settings', [SettingController::class, 'index'])->name('web.settings.index');
-    Route::post('/settings', [SettingController::class, 'updateGroup'])->name('settings.updateGroup');
-    Route::post('/settings/tax', [SettingController::class, 'storeTax'])->name('settings.storeTax');
-    Route::put('/settings/tax/{id}', [SettingController::class, 'updateTax'])->name('settings.updateTax');
-    Route::delete('/settings/tax/{id}', [SettingController::class, 'destroyTax'])->name('settings.destroyTax');
-    Route::put('/settings/payment-method/{id}', [SettingController::class, 'updatePaymentMethod'])->name('settings.updatePaymentMethod');
+    Route::get('/register', [RegisterController::class, 'index'])->middleware('permission:pos.access')->name('register.index');
+    Route::get('/parked-transactions', [ParkedTransactionController::class, 'index'])->middleware('permission:pos.access')->name('web.parked-transactions.index');
+    Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->middleware(['plan.feature:purchase_orders', 'permission:inventory.manage'])->name('web.purchase-orders.index');
+    Route::get('/stock-counts', [StockCountController::class, 'index'])->middleware(['plan.feature:stock_counts', 'permission:inventory.manage'])->name('web.stock-counts.index');
+    Route::get('/settings', [SettingController::class, 'index'])->middleware('permission:settings.view')->name('web.settings.index');
+    Route::middleware('permission:settings.manage')->group(function () {
+        Route::post('/settings', [SettingController::class, 'updateGroup'])->name('settings.updateGroup');
+        Route::post('/settings/tax', [SettingController::class, 'storeTax'])->name('settings.storeTax');
+        Route::put('/settings/tax/{id}', [SettingController::class, 'updateTax'])->name('settings.updateTax');
+        Route::delete('/settings/tax/{id}', [SettingController::class, 'destroyTax'])->name('settings.destroyTax');
+        Route::put('/settings/payment-method/{id}', [SettingController::class, 'updatePaymentMethod'])->name('settings.updatePaymentMethod');
+    });
 
     // Master data - tampil sesuai DB posqu_pro_desktop (dedicated pages)
     Route::get('/categories', function () {
@@ -197,21 +205,21 @@ Route::middleware('auth')->group(function () {
         $all = $cats->merge($cats2);
 
         return Inertia::render('Categories/Index', ['categories' => Category::paginate(15), 'allCategories' => $all]);
-    })->name('web.categories.index');
+    })->middleware('permission:categories.view')->name('web.categories.index');
     Route::get('/units', function () {
         $units = Schema::hasTable('units') ? DB::table('units')->select('id', 'name')->get() : [];
         $uqs = Schema::hasTable('unit_quantities') ? UnitQuantity::select('id', 'name', 'symbol')->get() : [];
 
         return Inertia::render('Units/Index', ['units' => UnitQuantity::paginate(15), 'allUnits' => $units, 'unitQuantities' => $uqs]);
-    })->name('units.index');
-    Route::get('/taxes', fn () => Inertia::render('Taxes/Index', ['taxes' => Tax::paginate(15)]))->name('web.taxes.index');
-    Route::get('/branches', fn () => Inertia::render('Branches/Index', ['branches' => Branch::with('warehouses')->paginate(15)]))->middleware('plan.feature:multi_branch')->name('web.branches.index');
+    })->middleware('permission:unit-quantities.view')->name('units.index');
+    Route::get('/taxes', fn () => Inertia::render('Taxes/Index', ['taxes' => Tax::paginate(15)]))->middleware('permission:taxes.view')->name('web.taxes.index');
+    Route::get('/branches', fn () => Inertia::render('Branches/Index', ['branches' => Branch::with('warehouses')->paginate(15)]))->middleware(['plan.feature:multi_branch', 'permission:inventory.view'])->name('web.branches.index');
     Route::get('/warehouses', function () {
         return Inertia::render('Warehouses/Index', [
             'warehouses' => Warehouse::with('branch')->paginate(15),
             'branches' => Branch::select('id', 'name', 'code')->get(),
         ]);
-    })->middleware('plan.feature:multi_branch')->name('web.warehouses.index');
+    })->middleware(['plan.feature:multi_branch', 'permission:inventory.view'])->name('web.warehouses.index');
 
     // Tenant self-service subscription & iPaymu checkout
     Route::get('/billing', [BillingController::class, 'index'])->name('billing.index');

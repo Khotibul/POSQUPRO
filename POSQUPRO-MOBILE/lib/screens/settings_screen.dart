@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/app_navigator.dart';
 import '../core/api_service.dart';
-import '../core/database_config_service.dart';
 import '../core/theme.dart';
-import '../models/db_config.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/subscription_provider.dart';
@@ -43,11 +41,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: const Icon(Icons.arrow_back_rounded, size: 22),
                 onPressed: () => Navigator.pop(context)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_rounded, size: 20),
-            tooltip: 'Edit pengaturan toko',
-            onPressed: () => _editStoreSettings(context, settings),
-          ),
+          if (user?.hasPermission('settings.manage') ?? false)
+            IconButton(
+              icon: const Icon(Icons.edit_rounded, size: 20),
+              tooltip: 'Edit pengaturan toko',
+              onPressed: () => _editStoreSettings(context, settings),
+            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -193,100 +192,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               title: 'Navigasi',
               children: [
-                _NavTile(
-                    icon: Icons.shopping_cart_rounded,
-                    title: 'Kasir',
-                    onTap: () => AppNavigator.open(context, '/pos')),
-                _NavTile(
-                    icon: Icons.inventory_2_rounded,
-                    title: 'Produk',
-                    onTap: () => AppNavigator.open(context, '/products')),
-                _NavTile(
-                    icon: Icons.people_rounded,
-                    title: 'Pelanggan',
-                    onTap: () => AppNavigator.open(context, '/customers')),
-                _NavTile(
-                    icon: Icons.local_shipping_rounded,
-                    title: 'Supplier',
-                    onTap: () => AppNavigator.open(context, '/suppliers')),
-                _NavTile(
-                    icon: Icons.assessment_rounded,
-                    title: 'Laporan',
-                    onTap: () => AppNavigator.open(context, '/reports')),
-                _NavTile(
-                    icon: Icons.warehouse_rounded,
-                    title: 'Stok',
-                    onTap: () => AppNavigator.open(context, '/stock')),
-                _NavTile(
-                    icon: Icons.receipt_long_rounded,
-                    title: 'Riwayat',
-                    onTap: () => AppNavigator.open(context, '/transactions')),
-                _NavTile(
-                    icon: Icons.point_of_sale_rounded,
-                    title: 'Kas / Register',
-                    onTap: () => AppNavigator.open(context, '/register')),
-                _NavTile(
-                    icon: Icons.pause_circle_outline,
-                    title: 'Transaksi Ditahan',
-                    onTap: () => AppNavigator.open(context, '/parked')),
-                _NavTile(
-                    icon: Icons.money_off_rounded,
-                    title: 'Pengeluaran',
-                    onTap: () => AppNavigator.open(context, '/expenses')),
-                _NavTile(
-                    icon: Icons.shopping_bag_rounded,
-                    title: 'Purchase Order',
-                    onTap: () =>
-                        AppNavigator.open(context, '/purchase-orders')),
-                _NavTile(
-                    icon: Icons.fact_check_rounded,
-                    title: 'Stock Count',
-                    onTap: () => AppNavigator.open(context, '/stock-counts')),
-                _NavTile(
-                    icon: Icons.inventory_rounded,
-                    title: 'Riwayat Inventori',
-                    onTap: () =>
-                        AppNavigator.open(context, '/inventory-histories')),
-                _NavTile(
-                    icon: Icons.payments_rounded,
-                    title: 'Pembayaran',
-                    onTap: () => AppNavigator.open(context, '/payments')),
-                _NavTile(
-                    icon: Icons.people_alt_rounded,
-                    title: 'Pengguna',
-                    onTap: () => AppNavigator.open(context, '/users')),
-                _NavTile(
-                    icon: Icons.category_rounded,
-                    title: 'Master Data',
-                    onTap: () => AppNavigator.open(context, '/master-data')),
-                _NavTile(
-                    icon: Icons.history_rounded,
-                    title: 'Log Aktivitas',
-                    onTap: () => AppNavigator.open(context, '/activity-logs')),
-                _NavTile(
-                    icon: Icons.cloud_rounded,
-                    title: 'SaaS Dashboard',
-                    onTap: () => AppNavigator.open(context, '/saas')),
-                _NavTile(
-                    icon: Icons.business_rounded,
-                    title: 'Tenant',
-                    onTap: () => AppNavigator.open(context, '/tenants')),
-                _NavTile(
-                    icon: Icons.card_membership_rounded,
-                    title: 'Paket Langganan',
-                    onTap: () => AppNavigator.open(context, '/plans')),
-                _NavTile(
-                    icon: Icons.receipt_long_rounded,
-                    title: 'Invoice Langganan',
-                    onTap: () => AppNavigator.open(context, '/invoices')),
+                if (user?.hasPermission('pos.access') ?? false)
+                  _NavTile(
+                      icon: Icons.shopping_cart_rounded,
+                      title: 'Kasir',
+                      onTap: () => AppNavigator.open(context, '/pos')),
+                if (user?.hasPermission('products.view') ?? false)
+                  _NavTile(
+                      icon: Icons.inventory_2_rounded,
+                      title: 'Produk',
+                      onTap: () => AppNavigator.open(context, '/products')),
+                if (user?.hasPermission('customers.view') ?? false)
+                  _NavTile(
+                      icon: Icons.people_rounded,
+                      title: 'Pelanggan',
+                      onTap: () => AppNavigator.open(context, '/customers')),
+                if (user?.hasPermission('suppliers.view') ?? false)
+                  _NavTile(
+                      icon: Icons.local_shipping_rounded,
+                      title: 'Supplier',
+                      onTap: () => AppNavigator.open(context, '/suppliers')),
+                if (user?.hasPermission('reports.view') ?? false)
+                  _NavTile(
+                      icon: Icons.assessment_rounded,
+                      title: 'Laporan',
+                      onTap: () => AppNavigator.open(context, '/reports')),
+                if (user?.hasPermission('inventory.view') ?? false)
+                  _NavTile(
+                      icon: Icons.warehouse_rounded,
+                      title: 'Stok',
+                      onTap: () => AppNavigator.open(context, '/stock')),
+                if (user?.hasPermission('transactions.view') ?? false)
+                  _NavTile(
+                      icon: Icons.receipt_long_rounded,
+                      title: 'Riwayat',
+                      onTap: () => AppNavigator.open(context, '/transactions')),
+                if (user?.hasPermission('pos.access') ?? false)
+                  _NavTile(
+                      icon: Icons.point_of_sale_rounded,
+                      title: 'Kas / Register',
+                      onTap: () => AppNavigator.open(context, '/register')),
+                if (user?.hasPermission('pos.access') ?? false)
+                  _NavTile(
+                      icon: Icons.pause_circle_outline,
+                      title: 'Transaksi Ditahan',
+                      onTap: () => AppNavigator.open(context, '/parked')),
+                if (user?.hasPermission('expenses.view') ?? false)
+                  _NavTile(
+                      icon: Icons.money_off_rounded,
+                      title: 'Pengeluaran',
+                      onTap: () => AppNavigator.open(context, '/expenses')),
+                if (user?.hasPermission('inventory.manage') ?? false)
+                  _NavTile(
+                      icon: Icons.shopping_bag_rounded,
+                      title: 'Purchase Order',
+                      onTap: () =>
+                          AppNavigator.open(context, '/purchase-orders')),
+                if (user?.hasPermission('inventory.manage') ?? false)
+                  _NavTile(
+                      icon: Icons.fact_check_rounded,
+                      title: 'Stock Count',
+                      onTap: () => AppNavigator.open(context, '/stock-counts')),
+                if (user?.hasPermission('inventory.view') ?? false)
+                  _NavTile(
+                      icon: Icons.inventory_rounded,
+                      title: 'Riwayat Inventori',
+                      onTap: () =>
+                          AppNavigator.open(context, '/inventory-histories')),
+                if (user?.hasPermission('payments.view') ?? false)
+                  _NavTile(
+                      icon: Icons.payments_rounded,
+                      title: 'Pembayaran',
+                      onTap: () => AppNavigator.open(context, '/payments')),
+                if (user?.hasPermission('users.view') ?? false)
+                  _NavTile(
+                      icon: Icons.people_alt_rounded,
+                      title: 'Pengguna',
+                      onTap: () => AppNavigator.open(context, '/users')),
+                if (user?.hasPermission('categories.manage') ?? false)
+                  _NavTile(
+                      icon: Icons.category_rounded,
+                      title: 'Master Data',
+                      onTap: () => AppNavigator.open(context, '/master-data')),
+                if (user?.hasPermission('reports.view') ?? false)
+                  _NavTile(
+                      icon: Icons.history_rounded,
+                      title: 'Log Aktivitas',
+                      onTap: () => AppNavigator.open(context, '/activity-logs')),
                 _NavTile(
                     icon: Icons.workspace_premium_rounded,
                     title: 'Langganan Saya',
                     onTap: () => AppNavigator.open(context, '/subscription')),
-                _NavTile(
-                    icon: Icons.storage_rounded,
-                    title: 'Koneksi Database',
-                    onTap: () => AppNavigator.open(context, '/db-setup')),
               ],
             ),
             const SizedBox(height: 20),
@@ -461,69 +457,8 @@ class _ConnectionCardState extends State<_ConnectionCard> {
     }
   }
 
-  Future<void> _editUrl() async {
-    final controller = TextEditingController(text: ApiService().baseUrl);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Alamat Server API'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'URL API',
-                hintText: 'https://posqupro.co-id.id/api',
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Gunakan https://posqupro.co-id.id/api untuk server produksi.',
-              style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Simpan')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-
-    final url = ApiService.normalizeBaseUrl(controller.text);
-    ApiService().setBaseUrl(url);
-    final uri = Uri.tryParse(url);
-    await DatabaseConfigService().saveConfig(DbConfig(
-      mode: 'hosting',
-      name: 'Online Hosting',
-      host: uri?.host ?? '',
-      port: 0,
-      user: '',
-      password: '',
-      database: '',
-      apiBaseUrl: url,
-      apiBasePath: '/api',
-    ));
-    if (!mounted) return;
-    setState(() => _healthy = null);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Alamat server disimpan.'),
-          backgroundColor: AppColors.success),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final url = ApiService().baseUrl;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -554,11 +489,11 @@ class _ConnectionCardState extends State<_ConnectionCard> {
                         style: TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
-                    Text(
-                      url.replaceFirst(RegExp(r'^https?://'), ''),
+                    const Text(
+                      'Server produksi (alamat disembunyikan)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11.5, color: AppColors.textSecondary),
                     ),
                   ],
@@ -576,38 +511,23 @@ class _ConnectionCardState extends State<_ConnectionCard> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _testing ? null : _test,
-                  icon: _testing
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.wifi_tethering_rounded, size: 16),
-                  label: Text(_testing ? 'Menguji...' : 'Tes Koneksi'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    textStyle: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: _testing ? null : _test,
+              icon: _testing
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.wifi_tethering_rounded, size: 16),
+              label: Text(_testing ? 'Menguji...' : 'Tes Koneksi'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                textStyle: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: _editUrl,
-                  icon: const Icon(Icons.edit_rounded, size: 16),
-                  label: const Text('Ubah URL', style: TextStyle(fontSize: 12)),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.secondaryDark,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),

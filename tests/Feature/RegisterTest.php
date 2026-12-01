@@ -64,7 +64,7 @@ class RegisterTest extends TestCase
 
         $owner = User::where('email', 'baru@toko.test')->firstOrFail();
         $this->assertSame($tenant->id, $owner->tenant_id);
-        $this->assertSame('ADMIN', $owner->role);
+        $this->assertSame('OWNER', $owner->role);
     }
 
     public function test_web_daftar_rejects_duplicate_email(): void

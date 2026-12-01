@@ -71,7 +71,7 @@ class TenantOwnerTest extends TestCase
 
         $owner = User::where('email', 'budi@apitenant.test')->firstOrFail();
         $this->assertSame($tenant->id, $owner->tenant_id);
-        $this->assertSame('ADMIN', $owner->role);
+        $this->assertSame('OWNER', $owner->role);
         $this->assertTrue(Hash::check('password123', $owner->password));
     }
 

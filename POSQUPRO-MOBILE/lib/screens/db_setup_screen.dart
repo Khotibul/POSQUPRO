@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/api_service.dart';
+import '../core/constants.dart';
 import '../core/database_config_service.dart';
 import '../core/database_service.dart';
 import '../models/db_config.dart';
@@ -16,7 +17,8 @@ class DbSetupScreen extends StatefulWidget {
 
 class _DbSetupScreenState extends State<DbSetupScreen> {
   final _wifiHost = TextEditingController();
-  final _hostingHost = TextEditingController(text: 'https://posqupro.co-id.id');
+  // Domain produksi tidak ditampilkan ke pengguna; aplikasi selalu memakai
+  // alamat hosting resmi yang tersimpan di konstanta aplikasi.
   String _mode = 'hosting';
   bool _testing = false;
   String _status = '';
@@ -24,7 +26,6 @@ class _DbSetupScreenState extends State<DbSetupScreen> {
   @override
   void dispose() {
     _wifiHost.dispose();
-    _hostingHost.dispose();
     super.dispose();
   }
 
@@ -123,15 +124,11 @@ class _DbSetupScreenState extends State<DbSetupScreen> {
             ),
           ),
           if (_mode == 'hosting')
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: TextField(
-                controller: _hostingHost,
-                decoration: const InputDecoration(
-                  labelText: 'Domain/URL Hosting (contoh: https://posqupro.co-id.id)',
-                  hintText: 'https://posqupro.co-id.id',
-                ),
-                keyboardType: TextInputType.url,
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(
+                'Server produksi terhubung otomatis. Gunakan tombol di bawah untuk menguji koneksi.',
+                style: TextStyle(fontSize: 12),
               ),
             ),
           const SizedBox(height: 16),
@@ -148,11 +145,8 @@ class _DbSetupScreenState extends State<DbSetupScreen> {
                       }
                       _testAndSave(DbConfig.wifi(_wifiHost.text.trim()));
                     } else if (_mode == 'hosting') {
-                      if (_hostingHost.text.trim().isEmpty) {
-                        setState(() => _status = 'Masukkan domain hosting');
-                        return;
-                      }
-                      _testAndSave(DbConfig.hosting(_hostingHost.text.trim()));
+                      _testAndSave(
+                          DbConfig.hosting(ApiConstants.productionBaseUrl));
                     }
                   },
             icon: const Icon(Icons.save),

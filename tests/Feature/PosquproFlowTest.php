@@ -132,9 +132,9 @@ class PosquproFlowTest extends TestCase
         $this->assertDatabaseHas('tenants', ['name' => 'Tenant Test Co']);
         $tenantUser = User::where('email', 'owner@tenanttest.test')->first();
         $this->assertNotNull($tenantUser);
-        $this->assertEquals('ADMIN', $tenantUser->role);
+        $this->assertEquals('OWNER', $tenantUser->role);
         $this->assertNotNull($tenantUser->tenant_id);
-        $this->assertTrue($tenantUser->hasRole('Admin'));
+        $this->assertTrue($tenantUser->hasRole('Owner'));
 
         // Admin tenant can login via web
         $this->post('/login', ['email' => 'owner@tenanttest.test', 'password' => 'password123'])

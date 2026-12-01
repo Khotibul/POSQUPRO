@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../core/product_image_url.dart';
 import '../core/theme.dart';
 
-/// Thumbnail foto produk yang menampilkan gambar asli produk
-/// (prioritas photo, fallback image) dengan placeholder bila tidak ada.
+/// Thumbnail foto produk. Gambar hasil generate label diprioritaskan, lalu
+/// foto asli sebagai cadangan bila gambar label tidak dapat dimuat.
 class ProductImage extends StatelessWidget {
   final String? photo;
   final String? image;
@@ -37,36 +37,44 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Image diprioritaskan karena bisa berupa hasil generate label teks.
-    final url = resolveProductImageUrl(firstNonEmpty([image, photo]));
+    final urls = <String>[];
+    for (final value in [image, photo]) {
+      final url = resolveProductImageUrl(value);
+      if (url != null && !urls.contains(url)) urls.add(url);
+    }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: url == null
-          ? _placeholder()
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              width: size,
-              height: size,
-              cacheWidth:
-                  (size * MediaQuery.devicePixelRatioOf(context)).round(),
-              errorBuilder: (_, __, ___) => _placeholder(),
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return Container(
-                  width: size,
-                  height: size,
-                  color: AppColors.primarySurface,
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    width: size * 0.35,
-                    height: size * 0.35,
-                    child: const CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              },
-            ),
+      child: urls.isEmpty ? _placeholder() : _networkImage(context, urls, 0),
+    );
+  }
+
+  Widget _networkImage(BuildContext context, List<String> urls, int index) {
+    return Image.network(
+      urls[index],
+      // contain agar banner teks hasil generate di bagian bawah foto tidak
+      // terpotong oleh thumbnail persegi.
+      fit: BoxFit.contain,
+      width: size,
+      height: size,
+      cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+      errorBuilder: (_, __, ___) => index + 1 < urls.length
+          ? _networkImage(context, urls, index + 1)
+          : _placeholder(),
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(
+          width: size,
+          height: size,
+          color: AppColors.primarySurface,
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: size * 0.35,
+            height: size * 0.35,
+            child: const CircularProgressIndicator(strokeWidth: 2),
+          ),
+        );
+      },
     );
   }
 

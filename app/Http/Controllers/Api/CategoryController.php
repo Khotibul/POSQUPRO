@@ -20,7 +20,7 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate(['name' => ['required', 'string'], 'description' => ['nullable', 'string'], 'is_active' => ['boolean']]);
-        $data['slug'] = Str::slug($data['name']);
+        $data['slug'] = $this->uniqueSlug($data['name']);
 
         return Category::create($data);
     }
@@ -34,11 +34,31 @@ class CategoryController extends Controller
     {
         $data = $request->validate(['name' => ['sometimes', 'string'], 'description' => ['nullable', 'string'], 'is_active' => ['boolean']]);
         if (isset($data['name'])) {
-            $data['slug'] = Str::slug($data['name']);
+            $data['slug'] = $this->uniqueSlug($data['name'], $category->id);
         }
         $category->update($data);
 
         return $category;
+    }
+
+    /**
+     * The slug column is globally unique, so tenants creating the same
+     * category name get a stable suffix instead of a database error.
+     */
+    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'kategori';
+        $slug = $base;
+        $suffix = 2;
+
+        while (Category::withoutTenantScope()
+            ->where('slug', $slug)
+            ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $base.'-'.$suffix++;
+        }
+
+        return $slug;
     }
 
     public function destroy(Category $category)

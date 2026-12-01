@@ -35,6 +35,7 @@ use App\Models\User;
 use App\Services\PlanService;
 use App\Services\SubscriptionService;
 use App\Services\TenantOwnerService;
+use App\Services\UserRoleService;
 use App\Support\LegacyPassword;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -96,6 +97,8 @@ Route::name('api.')->group(function () {
                 'role' => $user->role,
                 'avatar' => $user->avatar ?? null,
                 'tenant_id' => $user->tenant_id ?? null,
+                'roles' => $user->getRoleNames()->values(),
+                'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
             'tenant' => $tenant ? [
                 'id' => $tenant->id,
@@ -142,15 +145,13 @@ Route::name('api.')->group(function () {
             return response()->json(['message' => 'Akun telah dinonaktifkan.'], 403);
         }
 
-        // Super Admin / OWNER hanya via Website (Laravel web), tidak via API/Mobile/Desktop
-        $role = strtoupper(trim($user->role ?? ''));
-        if ($role === 'OWNER') {
-            // Check if user has Super Admin Spatie role
-            $isSuperAdmin = method_exists($user, 'hasRole') && $user->hasRole('Super Admin');
-            if ($isSuperAdmin || $role === 'OWNER') {
-                return response()->json(['message' => 'Akun Super Admin hanya dapat login melalui Website. Silakan buka POSQUPRO via browser.'], 403);
-            }
+        // Super Admin platform hanya via Website (Laravel web). Tenant Owner
+        // tetap boleh login ke mobile/desktop dengan akses tenant-nya sendiri.
+        if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+            return response()->json(['message' => 'Akun Super Admin hanya dapat login melalui Website. Silakan buka POSQUPRO via browser.'], 403);
         }
+
+        app(UserRoleService::class)->sync($user);
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
@@ -165,6 +166,8 @@ Route::name('api.')->group(function () {
                 'role' => $user->role,
                 'avatar' => $user->avatar ?? null,
                 'tenant_id' => $user->tenant_id ?? null,
+                'roles' => $user->getRoleNames()->values(),
+                'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
             'tenant' => $tenant ? [
                 'id' => $tenant->id,
@@ -185,9 +188,15 @@ Route::name('api.')->group(function () {
         return response()->json(['message' => 'Logged out']);
     })->middleware('auth:sanctum');
 
-    // Sanctum authenticated user
+    // Sanctum authenticated user (roles and permissions as flat name lists)
     Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-        return $request->user()->load('roles', 'permissions');
+        $user = $request->user();
+
+        return response()->json([
+            ...$user->toArray(),
+            'roles' => $user->getRoleNames()->values(),
+            'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+        ]);
     });
 
     // Subscription status + billing stay reachable when a trial/plan has expired,
@@ -224,24 +233,24 @@ Route::name('api.')->group(function () {
 
     // POSQUPRO API v1 - mirrors pos-next-js protected routes (requires auth:sanctum)
     Route::prefix('v1')->middleware(['auth:sanctum', 'subscription.active'])->group(function () {
-        Route::apiResource('users', UserController::class)->middleware('plan.feature:users');
-        Route::apiResource('customers', CustomerController::class)->middleware('plan.feature:customers');
-        Route::apiResource('suppliers', SupplierController::class)->middleware('plan.feature:suppliers');
+        Route::apiResource('users', UserController::class)->middleware(['plan.feature:users', 'permission:users.view']);
+        Route::apiResource('customers', CustomerController::class)->middleware(['plan.feature:customers', 'permission:customers.view']);
+        Route::apiResource('suppliers', SupplierController::class)->middleware(['plan.feature:suppliers', 'permission:suppliers.view']);
         Route::apiResource('categories', CategoryController::class);
         Route::apiResource('unit-quantities', UnitQuantityController::class);
         Route::apiResource('taxes', TaxController::class);
-        Route::apiResource('products', ProductController::class);
-        Route::post('products/{product}/photo', [ProductController::class, 'uploadPhoto']);
-        Route::post('products/{product}/generate-label', [ProductController::class, 'generateLabelPhoto']);
-        Route::apiResource('transactions', TransactionController::class)->middleware('plan.feature:pos');
-        Route::apiResource('payments', PaymentController::class);
-        Route::apiResource('expenses', ExpenseController::class)->middleware('plan.feature:expenses');
-        Route::apiResource('inventory-histories', InventoryHistoryController::class);
+        Route::apiResource('products', ProductController::class)->middleware('permission:products.view');
+        Route::post('products/{product}/photo', [ProductController::class, 'uploadPhoto'])->middleware('permission:products.edit');
+        Route::post('products/{product}/generate-label', [ProductController::class, 'generateLabelPhoto'])->middleware('permission:products.edit');
+        Route::apiResource('transactions', TransactionController::class)->middleware(['plan.feature:pos', 'permission:transactions.view']);
+        Route::apiResource('payments', PaymentController::class)->middleware('permission:payments.view');
+        Route::apiResource('expenses', ExpenseController::class)->middleware(['plan.feature:expenses', 'permission:expenses.view']);
+        Route::apiResource('inventory-histories', InventoryHistoryController::class)->middleware('permission:inventory.view');
 
         // New pos-next-js features
-        Route::apiResource('parked-transactions', ParkedTransactionController::class);
+        Route::apiResource('parked-transactions', ParkedTransactionController::class)->middleware('permission:pos.access');
         Route::post('parked-transactions/{id}/restore', [ParkedTransactionController::class, 'restore']);
-        Route::apiResource('registers', RegisterController::class);
+        Route::apiResource('registers', RegisterController::class)->middleware('permission:pos.access');
         Route::apiResource('register-sessions', RegisterSessionController::class)->only(['index']);
         Route::post('register-sessions/open', [RegisterSessionController::class, 'open']);
         Route::post('register-sessions/{session}/close', [RegisterSessionController::class, 'close']);
@@ -264,7 +273,7 @@ Route::name('api.')->group(function () {
         Route::apiResource('activity-logs', ActivityLogController::class)->only(['index'])->middleware('plan.feature:reports');
         Route::apiResource('branches', BranchController::class)->middleware('plan.feature:multi_branch');
         Route::apiResource('warehouses', WarehouseController::class)->middleware('plan.feature:multi_branch');
-        Route::apiResource('settings', SettingController::class);
+        Route::apiResource('settings', SettingController::class)->middleware('permission:settings.view');
         Route::get('settings/public', [SettingController::class, 'public']);
         Route::get('settings/group/{group}', [SettingController::class, 'group']);
 
@@ -274,13 +283,16 @@ Route::name('api.')->group(function () {
             Route::get('reports/inventory', [ReportController::class, 'inventory']);
         });
 
-        // SaaS management (mirrors web Saas/Tenant/Plan/Invoice controllers, JSON for mobile)
-        Route::get('saas/dashboard', [SaasController::class, 'dashboard']);
-        Route::apiResource('tenants', TenantController::class);
-        Route::post('tenants/{tenant}/suspend', [TenantController::class, 'suspend']);
-        Route::post('tenants/{tenant}/activate', [TenantController::class, 'activate']);
-        Route::apiResource('plans', PlanController::class);
-        Route::apiResource('invoices', InvoiceController::class)->except(['update']);
-        Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'markPaid']);
+        // SaaS management: platform-only. Tenant roles never reach these
+        // endpoints even though they are authenticated.
+        Route::middleware('role:Super Admin')->group(function () {
+            Route::get('saas/dashboard', [SaasController::class, 'dashboard']);
+            Route::apiResource('tenants', TenantController::class);
+            Route::post('tenants/{tenant}/suspend', [TenantController::class, 'suspend']);
+            Route::post('tenants/{tenant}/activate', [TenantController::class, 'activate']);
+            Route::apiResource('plans', PlanController::class);
+            Route::apiResource('invoices', InvoiceController::class)->except(['update']);
+            Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'markPaid']);
+        });
     });
 });

@@ -341,11 +341,13 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
   bool _isSaving = false;
   final _picker = ImagePicker();
   String? _photoUrl;
+  String? _sourcePhotoUrl;
   XFile? _pendingPhoto;
   Uint8List? _pendingPhotoBytes;
   Uint8List? _generatedLabelBytes;
   bool _labelUploaded = false;
   bool _photoBusy = false;
+  String? _uploadError;
 
   @override
   void initState() {
@@ -368,9 +370,12 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     _supplierId = widget.product?.supplierId;
     _type = widget.product?.type ?? 'finished_goods';
     _isActive = widget.product?.isActive ?? true;
-    // Simpan URL foto asli sebagai sumber generate; image bisa sudah berlabel.
-    _photoUrl =
+    // Foto asli dipakai sebagai sumber generate; image (bisa sudah berlabel)
+    // diprioritaskan untuk tampilan.
+    _sourcePhotoUrl =
         resolveProductImageUrl(widget.product?.photo ?? widget.product?.image);
+    _photoUrl =
+        resolveProductImageUrl(widget.product?.image ?? widget.product?.photo);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<ProductProvider>().loadMasterData();
     });
@@ -603,8 +608,8 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                     Row(
                       children: [
                         Container(
-                          width: 72,
-                          height: 72,
+                          width: 88,
+                          height: 88,
                           decoration: BoxDecoration(
                             color: AppColors.primarySurface,
                             borderRadius: BorderRadius.circular(10),
@@ -632,7 +637,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
                               const SizedBox(height: 6),
                               OutlinedButton.icon(
                                 onPressed: _photoBusy ||
-                                        (_photoUrl == null &&
+                                        (_sourcePhotoUrl == null &&
                                             _pendingPhotoBytes == null)
                                     ? null
                                     : _generateLabelPhoto,
@@ -740,14 +745,15 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
         final uploaded =
             await _uploadPhotoFor(targetId, _pendingPhoto!, notify: false);
         if (!uploaded) {
-          uploadWarning = 'Produk tersimpan, tetapi foto gagal diunggah.';
+          uploadWarning =
+              _uploadWarning('Produk tersimpan, tetapi foto gagal diunggah.');
         }
       }
       if (_generatedLabelBytes != null && !_labelUploaded) {
         final uploaded = await _uploadLabelFor(targetId, notify: false);
         if (!uploaded) {
-          uploadWarning =
-              'Produk tersimpan, tetapi foto berteks gagal diunggah.';
+          uploadWarning = _uploadWarning(
+              'Produk tersimpan, tetapi foto berteks gagal diunggah.');
         }
       }
     }
@@ -767,25 +773,31 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     );
   }
 
+  String _uploadWarning(String message) {
+    final detail = _uploadError?.trim();
+    if (detail == null || detail.isEmpty) return message;
+    return '$message $detail';
+  }
+
   Widget _buildPhotoPreview() {
     if (_generatedLabelBytes != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Image.memory(_generatedLabelBytes!,
-            width: 72, height: 72, fit: BoxFit.cover, gaplessPlayback: true),
+            width: 88, height: 88, fit: BoxFit.contain, gaplessPlayback: true),
       );
     }
     if (_pendingPhotoBytes != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Image.memory(_pendingPhotoBytes!,
-            width: 72, height: 72, fit: BoxFit.cover, gaplessPlayback: true),
+            width: 88, height: 88, fit: BoxFit.contain, gaplessPlayback: true),
       );
     }
     if (_photoUrl != null && _photoUrl!.isNotEmpty) {
       return ProductImage(
           photo: _photoUrl,
-          size: 72,
+          size: 88,
           radius: 10,
           placeholderIcon: Icons.broken_image_outlined);
     }
@@ -849,41 +861,69 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
       {bool notify = true}) async {
     if (mounted) setState(() => _photoBusy = true);
 
-    final res = await ApiService().postMultipart(
-      '${ApiConstants.products}/$productId/photo',
-      fileField: 'photo',
-      filePath: file.path,
-    );
+    try {
+      // Kirim byte hasil pilihan galeri/kamera, bukan path sementara Android
+      // yang bisa berubah/hilang saat proses unggah berlangsung.
+      final bytes = await file.readAsBytes();
+      final res = await ApiService().postMultipartBytes(
+        '${ApiConstants.products}/$productId/photo',
+        fileField: 'photo',
+        bytes: bytes,
+        filename:
+            file.name.trim().isEmpty ? 'product_$productId.jpg' : file.name,
+      );
 
-    final ok = res['success'] == true;
-    if (!mounted) return ok;
+      final ok = res['success'] == true;
+      if (!mounted) return ok;
 
-    if (ok) {
-      final product = ApiService.unwrapResource(res);
+      if (ok) {
+        final product = ApiService.unwrapResource(res);
+        final uploadedUrl =
+            resolveProductImageUrl(product['photo'] ?? product['image']);
+        setState(() {
+          _photoUrl = uploadedUrl ?? _photoUrl;
+          _sourcePhotoUrl = uploadedUrl ?? _sourcePhotoUrl;
+          _pendingPhoto = null;
+          // Tetap tampilkan byte lokal agar preview tidak kosong saat URL
+          // server belum selesai dimuat.
+          _pendingPhotoBytes = bytes;
+          _uploadError = null;
+          _photoBusy = false;
+        });
+        context.read<ProductProvider>().loadProducts(refresh: true);
+        if (notify) {
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Foto produk diunggah')));
+        }
+      } else {
+        setState(() {
+          _uploadError = res['message']?.toString();
+          _photoBusy = false;
+        });
+        if (notify) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+                content: Text(res['message'] ?? 'Gagal upload foto'),
+                backgroundColor: AppColors.danger),
+          );
+        }
+      }
+      return ok;
+    } catch (e) {
+      if (!mounted) return false;
       setState(() {
-        _photoUrl =
-            resolveProductImageUrl(product['photo'] ?? product['image']) ??
-                _photoUrl;
-        _pendingPhoto = null;
-        _pendingPhotoBytes = null;
+        _uploadError = e.toString();
         _photoBusy = false;
       });
-      context.read<ProductProvider>().loadProducts(refresh: true);
-      if (notify) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Foto produk diunggah')));
-      }
-    } else {
-      setState(() => _photoBusy = false);
       if (notify) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(res['message'] ?? 'Gagal upload foto'),
+              content: Text('Gagal upload foto: $e'),
               backgroundColor: AppColors.danger),
         );
       }
+      return false;
     }
-    return ok;
   }
 
   Future<bool> _uploadLabelFor(int productId, {bool notify = true}) async {
@@ -906,6 +946,7 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     if (ok) {
       setState(() {
         _labelUploaded = true;
+        _uploadError = null;
         _photoBusy = false;
       });
       context.read<ProductProvider>().loadProducts(refresh: true);
@@ -914,7 +955,10 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
             const SnackBar(content: Text('Foto berteks disimpan')));
       }
     } else {
-      setState(() => _photoBusy = false);
+      setState(() {
+        _uploadError = res['message']?.toString();
+        _photoBusy = false;
+      });
       if (notify) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -953,9 +997,9 @@ class _ProductFormSheetState extends State<_ProductFormSheet> {
     setState(() => _photoBusy = true);
     try {
       Uint8List? sourceBytes = _pendingPhotoBytes;
-      if (sourceBytes == null && _photoUrl != null) {
+      if (sourceBytes == null && _sourcePhotoUrl != null) {
         final response = await http
-            .get(Uri.parse(_photoUrl!))
+            .get(Uri.parse(_sourcePhotoUrl!))
             .timeout(const Duration(seconds: 20));
         if (response.statusCode != 200) {
           throw Exception(

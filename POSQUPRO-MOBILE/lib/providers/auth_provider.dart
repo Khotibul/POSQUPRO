@@ -208,12 +208,16 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
       SharedPreferences prefs, String token, User user) async {
     final expiresAt =
         DateTime.now().add(AppConstants.sessionDuration).millisecondsSinceEpoch;
-    await prefs.setString(AppConstants.tokenKey, token);
-    await prefs.setString(AppConstants.userKey, jsonEncode(user.toJson()));
-    await prefs.setInt(AppConstants.sessionExpiresAtKey, expiresAt);
     _api.setToken(token);
     _user = user;
     _error = null;
+    // Tulis sesi secara paralel agar login tidak menunggu tiga operasi disk
+    // berurutan.
+    await Future.wait([
+      prefs.setString(AppConstants.tokenKey, token),
+      prefs.setString(AppConstants.userKey, jsonEncode(user.toJson())),
+      prefs.setInt(AppConstants.sessionExpiresAtKey, expiresAt),
+    ]);
     _scheduleSessionExpiry(expiresAt);
   }
 

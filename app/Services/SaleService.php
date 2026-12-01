@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Product;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -119,6 +120,7 @@ class SaleService
             // 5. Insert into `payments` (Java table: sale_id, method, amount, reference_no, created_at)
             $paymentMethod = strtoupper($data['payment']['method'] ?? 'CASH');
             DB::table('payments')->insert([
+                'tenant_id' => TenantContext::id(),
                 'sale_id' => $saleId,
                 'amount' => $paidAmount,
                 'method' => $paymentMethod,

@@ -14,7 +14,15 @@ class _UsersScreenState extends State<UsersScreen> {
   bool _loading = false;
   List _items = [];
 
-  static const _roles = ['Admin', 'Cashier', 'Finance', 'Warehouse Manager'];
+  // Role tenant. Super Admin dikelola di website dan tidak dapat dibuat dari
+  // aplikasi mobile tenant.
+  static const _roles = [
+    'Owner',
+    'Admin',
+    'Warehouse Manager',
+    'Cashier',
+    'Finance',
+  ];
 
   @override
   void initState() {

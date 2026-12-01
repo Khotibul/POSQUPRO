@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\SubscriptionService;
 use App\Services\TenantOwnerService;
+use App\Services\UserRoleService;
 use App\Support\LegacyPassword;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -122,6 +123,8 @@ class AuthController extends Controller
             $migrate['password_hash'] = $newHash;
             DB::table('users')->where('id', $user->id)->update($migrate);
         }
+
+        app(UserRoleService::class)->sync($user);
 
         Auth::login($user, $request->boolean('remember'));
 
