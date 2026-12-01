@@ -171,6 +171,46 @@ class SubscriptionBillingTest extends TestCase
             ->assertJsonPath('code', 'feature_not_in_plan');
     }
 
+    public function test_tenant_menus_and_endpoints_follow_the_plan_features(): void
+    {
+        $plan = Plan::create([
+            'name' => 'Menu Basic',
+            'slug' => 'menu-basic',
+            'price' => 10000,
+            'features' => ['pos', 'products'],
+            'is_active' => true,
+        ]);
+
+        [$tenant, $owner] = $this->tenantWithOwner([
+            'status' => 'active',
+            'plan_id' => $plan->id,
+            'trial_ends_at' => now()->addMonth(),
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/api/v1/subscription')
+            ->assertOk()
+            ->assertJsonPath('features', ['pos', 'products']);
+
+        $this->getJson('/api/v1/products')->assertOk();
+        $this->getJson('/api/v1/suppliers')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'feature_not_in_plan');
+        $this->getJson('/api/v1/inventory-histories')
+            ->assertStatus(403)
+            ->assertJsonPath('feature', 'inventory');
+
+        $this->actingAs($owner)
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('tenant.features', ['pos', 'products'])
+                ->where('tenant.plan.slug', 'menu-basic'));
+
+        $this->actingAs($owner)->get('/suppliers')->assertRedirect();
+    }
+
     public function test_ipaymu_checkout_creates_invoice_and_redirects_to_payment(): void
     {
         config([

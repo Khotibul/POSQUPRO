@@ -183,8 +183,8 @@ Route::middleware('auth')->group(function () {
     })->middleware(['plan.feature:expenses', 'permission:expenses.view'])->name('web.expenses.index');
 
     // New pos-next-js features
-    Route::get('/register', [RegisterController::class, 'index'])->middleware('permission:pos.access')->name('register.index');
-    Route::get('/parked-transactions', [ParkedTransactionController::class, 'index'])->middleware('permission:pos.access')->name('web.parked-transactions.index');
+    Route::get('/register', [RegisterController::class, 'index'])->middleware(['plan.feature:pos', 'permission:pos.access'])->name('register.index');
+    Route::get('/parked-transactions', [ParkedTransactionController::class, 'index'])->middleware(['plan.feature:pos', 'permission:pos.access'])->name('web.parked-transactions.index');
     Route::get('/purchase-orders', [PurchaseOrderController::class, 'index'])->middleware(['plan.feature:purchase_orders', 'permission:inventory.manage'])->name('web.purchase-orders.index');
     Route::get('/stock-counts', [StockCountController::class, 'index'])->middleware(['plan.feature:stock_counts', 'permission:inventory.manage'])->name('web.stock-counts.index');
     Route::get('/settings', [SettingController::class, 'index'])->middleware('permission:settings.view')->name('web.settings.index');
@@ -205,14 +205,14 @@ Route::middleware('auth')->group(function () {
         $all = $cats->merge($cats2);
 
         return Inertia::render('Categories/Index', ['categories' => Category::paginate(15), 'allCategories' => $all]);
-    })->middleware('permission:categories.view')->name('web.categories.index');
+    })->middleware(['plan.feature:products', 'permission:categories.view'])->name('web.categories.index');
     Route::get('/units', function () {
         $units = Schema::hasTable('units') ? DB::table('units')->select('id', 'name')->get() : [];
         $uqs = Schema::hasTable('unit_quantities') ? UnitQuantity::select('id', 'name', 'symbol')->get() : [];
 
         return Inertia::render('Units/Index', ['units' => UnitQuantity::paginate(15), 'allUnits' => $units, 'unitQuantities' => $uqs]);
-    })->middleware('permission:unit-quantities.view')->name('units.index');
-    Route::get('/taxes', fn () => Inertia::render('Taxes/Index', ['taxes' => Tax::paginate(15)]))->middleware('permission:taxes.view')->name('web.taxes.index');
+    })->middleware(['plan.feature:products', 'permission:unit-quantities.view'])->name('units.index');
+    Route::get('/taxes', fn () => Inertia::render('Taxes/Index', ['taxes' => Tax::paginate(15)]))->middleware(['plan.feature:products', 'permission:taxes.view'])->name('web.taxes.index');
     Route::get('/branches', fn () => Inertia::render('Branches/Index', ['branches' => Branch::with('warehouses')->paginate(15)]))->middleware(['plan.feature:multi_branch', 'permission:inventory.view'])->name('web.branches.index');
     Route::get('/warehouses', function () {
         return Inertia::render('Warehouses/Index', [

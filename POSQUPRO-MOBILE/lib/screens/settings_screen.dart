@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/app_navigator.dart';
 import '../core/api_service.dart';
+import '../core/plan_access.dart';
 import '../core/theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
@@ -29,6 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final settings = context.watch<SettingsProvider>();
+    final subscription = context.watch<SubscriptionProvider>();
     final user = auth.user;
 
     return Scaffold(
@@ -192,89 +194,106 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _Section(
               title: 'Navigasi',
               children: [
-                if (user?.hasPermission('pos.access') ?? false)
+                if ((user?.hasPermission('pos.access') ?? false) &&
+                    canOpenRoute(subscription, '/pos'))
                   _NavTile(
                       icon: Icons.shopping_cart_rounded,
                       title: 'Kasir',
                       onTap: () => AppNavigator.open(context, '/pos')),
-                if (user?.hasPermission('products.view') ?? false)
+                if ((user?.hasPermission('products.view') ?? false) &&
+                    canOpenRoute(subscription, '/products'))
                   _NavTile(
                       icon: Icons.inventory_2_rounded,
                       title: 'Produk',
                       onTap: () => AppNavigator.open(context, '/products')),
-                if (user?.hasPermission('customers.view') ?? false)
+                if ((user?.hasPermission('customers.view') ?? false) &&
+                    canOpenRoute(subscription, '/customers'))
                   _NavTile(
                       icon: Icons.people_rounded,
                       title: 'Pelanggan',
                       onTap: () => AppNavigator.open(context, '/customers')),
-                if (user?.hasPermission('suppliers.view') ?? false)
+                if ((user?.hasPermission('suppliers.view') ?? false) &&
+                    canOpenRoute(subscription, '/suppliers'))
                   _NavTile(
                       icon: Icons.local_shipping_rounded,
                       title: 'Supplier',
                       onTap: () => AppNavigator.open(context, '/suppliers')),
-                if (user?.hasPermission('reports.view') ?? false)
+                if ((user?.hasPermission('reports.view') ?? false) &&
+                    canOpenRoute(subscription, '/reports'))
                   _NavTile(
                       icon: Icons.assessment_rounded,
                       title: 'Laporan',
                       onTap: () => AppNavigator.open(context, '/reports')),
-                if (user?.hasPermission('inventory.view') ?? false)
+                if ((user?.hasPermission('inventory.view') ?? false) &&
+                    canOpenRoute(subscription, '/stock'))
                   _NavTile(
                       icon: Icons.warehouse_rounded,
                       title: 'Stok',
                       onTap: () => AppNavigator.open(context, '/stock')),
-                if (user?.hasPermission('transactions.view') ?? false)
+                if ((user?.hasPermission('transactions.view') ?? false) &&
+                    canOpenRoute(subscription, '/transactions'))
                   _NavTile(
                       icon: Icons.receipt_long_rounded,
                       title: 'Riwayat',
                       onTap: () => AppNavigator.open(context, '/transactions')),
-                if (user?.hasPermission('pos.access') ?? false)
+                if ((user?.hasPermission('pos.access') ?? false) &&
+                    canOpenRoute(subscription, '/register'))
                   _NavTile(
                       icon: Icons.point_of_sale_rounded,
                       title: 'Kas / Register',
                       onTap: () => AppNavigator.open(context, '/register')),
-                if (user?.hasPermission('pos.access') ?? false)
+                if ((user?.hasPermission('pos.access') ?? false) &&
+                    canOpenRoute(subscription, '/parked'))
                   _NavTile(
                       icon: Icons.pause_circle_outline,
                       title: 'Transaksi Ditahan',
                       onTap: () => AppNavigator.open(context, '/parked')),
-                if (user?.hasPermission('expenses.view') ?? false)
+                if ((user?.hasPermission('expenses.view') ?? false) &&
+                    canOpenRoute(subscription, '/expenses'))
                   _NavTile(
                       icon: Icons.money_off_rounded,
                       title: 'Pengeluaran',
                       onTap: () => AppNavigator.open(context, '/expenses')),
-                if (user?.hasPermission('inventory.manage') ?? false)
+                if ((user?.hasPermission('inventory.manage') ?? false) &&
+                    canOpenRoute(subscription, '/purchase-orders'))
                   _NavTile(
                       icon: Icons.shopping_bag_rounded,
                       title: 'Purchase Order',
                       onTap: () =>
                           AppNavigator.open(context, '/purchase-orders')),
-                if (user?.hasPermission('inventory.manage') ?? false)
+                if ((user?.hasPermission('inventory.manage') ?? false) &&
+                    canOpenRoute(subscription, '/stock-counts'))
                   _NavTile(
                       icon: Icons.fact_check_rounded,
                       title: 'Stock Count',
                       onTap: () => AppNavigator.open(context, '/stock-counts')),
-                if (user?.hasPermission('inventory.view') ?? false)
+                if ((user?.hasPermission('inventory.view') ?? false) &&
+                    canOpenRoute(subscription, '/inventory-histories'))
                   _NavTile(
                       icon: Icons.inventory_rounded,
                       title: 'Riwayat Inventori',
                       onTap: () =>
                           AppNavigator.open(context, '/inventory-histories')),
-                if (user?.hasPermission('payments.view') ?? false)
+                if ((user?.hasPermission('payments.view') ?? false) &&
+                    canOpenRoute(subscription, '/payments'))
                   _NavTile(
                       icon: Icons.payments_rounded,
                       title: 'Pembayaran',
                       onTap: () => AppNavigator.open(context, '/payments')),
-                if (user?.hasPermission('users.view') ?? false)
+                if ((user?.hasPermission('users.view') ?? false) &&
+                    canOpenRoute(subscription, '/users'))
                   _NavTile(
                       icon: Icons.people_alt_rounded,
                       title: 'Pengguna',
                       onTap: () => AppNavigator.open(context, '/users')),
-                if (user?.hasPermission('categories.manage') ?? false)
+                if ((user?.hasPermission('categories.manage') ?? false) &&
+                    canOpenRoute(subscription, '/master-data'))
                   _NavTile(
                       icon: Icons.category_rounded,
                       title: 'Master Data',
                       onTap: () => AppNavigator.open(context, '/master-data')),
-                if (user?.hasPermission('reports.view') ?? false)
+                if ((user?.hasPermission('reports.view') ?? false) &&
+                    canOpenRoute(subscription, '/activity-logs'))
                   _NavTile(
                       icon: Icons.history_rounded,
                       title: 'Log Aktivitas',

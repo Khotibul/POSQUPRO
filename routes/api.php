@@ -236,25 +236,25 @@ Route::name('api.')->group(function () {
         Route::apiResource('users', UserController::class)->middleware(['plan.feature:users', 'permission:users.view']);
         Route::apiResource('customers', CustomerController::class)->middleware(['plan.feature:customers', 'permission:customers.view']);
         Route::apiResource('suppliers', SupplierController::class)->middleware(['plan.feature:suppliers', 'permission:suppliers.view']);
-        Route::apiResource('categories', CategoryController::class);
-        Route::apiResource('unit-quantities', UnitQuantityController::class);
-        Route::apiResource('taxes', TaxController::class);
-        Route::apiResource('products', ProductController::class)->middleware('permission:products.view');
-        Route::post('products/{product}/photo', [ProductController::class, 'uploadPhoto'])->middleware('permission:products.edit');
-        Route::post('products/{product}/generate-label', [ProductController::class, 'generateLabelPhoto'])->middleware('permission:products.edit');
+        Route::apiResource('categories', CategoryController::class)->middleware('plan.feature:products');
+        Route::apiResource('unit-quantities', UnitQuantityController::class)->middleware('plan.feature:products');
+        Route::apiResource('taxes', TaxController::class)->middleware('plan.feature:products');
+        Route::apiResource('products', ProductController::class)->middleware(['plan.feature:products', 'permission:products.view']);
+        Route::post('products/{product}/photo', [ProductController::class, 'uploadPhoto'])->middleware(['plan.feature:products', 'permission:products.edit']);
+        Route::post('products/{product}/generate-label', [ProductController::class, 'generateLabelPhoto'])->middleware(['plan.feature:products', 'permission:products.edit']);
         Route::apiResource('transactions', TransactionController::class)->middleware(['plan.feature:pos', 'permission:transactions.view']);
-        Route::apiResource('payments', PaymentController::class)->middleware('permission:payments.view');
+        Route::apiResource('payments', PaymentController::class)->middleware(['plan.feature:pos', 'permission:payments.view']);
         Route::apiResource('expenses', ExpenseController::class)->middleware(['plan.feature:expenses', 'permission:expenses.view']);
-        Route::apiResource('inventory-histories', InventoryHistoryController::class)->middleware('permission:inventory.view');
+        Route::apiResource('inventory-histories', InventoryHistoryController::class)->middleware(['plan.feature:inventory', 'permission:inventory.view']);
 
         // New pos-next-js features
-        Route::apiResource('parked-transactions', ParkedTransactionController::class)->middleware('permission:pos.access');
-        Route::post('parked-transactions/{id}/restore', [ParkedTransactionController::class, 'restore']);
-        Route::apiResource('registers', RegisterController::class)->middleware('permission:pos.access');
-        Route::apiResource('register-sessions', RegisterSessionController::class)->only(['index']);
-        Route::post('register-sessions/open', [RegisterSessionController::class, 'open']);
-        Route::post('register-sessions/{session}/close', [RegisterSessionController::class, 'close']);
-        Route::get('register-sessions/current/{register}', [RegisterSessionController::class, 'current']);
+        Route::apiResource('parked-transactions', ParkedTransactionController::class)->middleware(['plan.feature:pos', 'permission:pos.access']);
+        Route::post('parked-transactions/{id}/restore', [ParkedTransactionController::class, 'restore'])->middleware('plan.feature:pos');
+        Route::apiResource('registers', RegisterController::class)->middleware(['plan.feature:pos', 'permission:pos.access']);
+        Route::apiResource('register-sessions', RegisterSessionController::class)->only(['index'])->middleware('plan.feature:pos');
+        Route::post('register-sessions/open', [RegisterSessionController::class, 'open'])->middleware('plan.feature:pos');
+        Route::post('register-sessions/{session}/close', [RegisterSessionController::class, 'close'])->middleware('plan.feature:pos');
+        Route::get('register-sessions/current/{register}', [RegisterSessionController::class, 'current'])->middleware('plan.feature:pos');
 
         Route::middleware('plan.feature:purchase_orders')->group(function () {
             Route::apiResource('purchase-orders', PurchaseOrderController::class);

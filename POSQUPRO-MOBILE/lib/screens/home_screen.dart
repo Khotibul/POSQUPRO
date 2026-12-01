@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/app_navigator.dart';
+import '../core/plan_access.dart';
 import '../core/theme.dart';
 import '../models/subscription.dart';
 import '../models/user.dart';
@@ -64,21 +65,6 @@ const _allActions = <_Action>[
   _Action(Icons.workspace_premium_rounded, 'Langganan Saya', '/subscription', [Color(0xFFB08D57), Color(0xFF7A5B2E)]),
 ];
 
-/// Fitur paket yang menjaga akses menu di klien. Server tetap menjadi
-/// penentu akhir lewat middleware plan.feature pada setiap endpoint.
-String? _featureForRoute(String route) => switch (route) {
-      '/pos' || '/payments' => 'pos',
-      '/products' || '/stock' || '/master-data' => 'products',
-      '/customers' => 'customers',
-      '/suppliers' => 'suppliers',
-      '/inventory-histories' || '/stock-counts' => 'stock_counts',
-      '/purchase-orders' => 'purchase_orders',
-      '/expenses' => 'expenses',
-      '/reports' || '/activity-logs' => 'reports',
-      '/users' => 'users',
-      _ => null,
-    };
-
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   final Set<int> _visitedTabs = {0};
@@ -111,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final subscription = context.read<SubscriptionProvider>();
-    final feature = _featureForRoute(action.route);
+    final feature = featureForRoute(action.route);
     if (feature != null && !subscription.hasFeature(feature)) {
       _showUpgradeDialog(action.label);
       return;
@@ -145,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = context.read<AuthProvider>().user;
     final actions = _allActions
         .where((action) {
-          final feature = _featureForRoute(action.route);
+          final feature = featureForRoute(action.route);
           return _canUseAction(action, user) &&
               (feature == null || subscription.hasFeature(feature));
         })
@@ -252,8 +238,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static const _tabFeatures = <int, String>{1: 'products', 2: 'pos'};
+  static const _tabLabels = <int, String>{1: 'Produk', 2: 'Riwayat Transaksi'};
+
   void _selectTab(int index) {
     if (index == _currentIndex) return;
+
+    final feature = _tabFeatures[index];
+    if (feature != null &&
+        !context.read<SubscriptionProvider>().hasFeature(feature)) {
+      _showUpgradeDialog(_tabLabels[index] ?? 'Menu');
+      return;
+    }
+
     setState(() {
       _currentIndex = index;
       _visitedTabs.add(index);
@@ -303,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
             for (var i = 0; i < items.length; i++) _buildSideNavItem(i, items[i].$1, items[i].$2),
             const Spacer(),
             PressableScale(
-              onTap: () => AppNavigator.open(context, '/pos'),
+              onTap: _openPos,
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 width: 48,
@@ -407,10 +404,19 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openPos() {
+    if (!context.read<SubscriptionProvider>().hasFeature('pos')) {
+      _showUpgradeDialog('Kasir');
+      return;
+    }
+
+    AppNavigator.open(context, '/pos');
+  }
+
   Widget _buildNavCenterButton() {
     return Expanded(
       child: PressableScale(
-        onTap: () => AppNavigator.open(context, '/pos'),
+        onTap: _openPos,
         borderRadius: BorderRadius.circular(18),
         child: Container(
           width: 50,
@@ -442,7 +448,7 @@ class _DashboardTab extends StatelessWidget {
     final subscription = context.watch<SubscriptionProvider>();
     final actions = _primaryActions
         .where((action) {
-          final feature = _featureForRoute(action.route);
+          final feature = featureForRoute(action.route);
           return _canUseAction(action, auth.user) &&
               (feature == null || subscription.hasFeature(feature));
         })
