@@ -24,6 +24,9 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
   bool get isAuthenticated => _user != null;
   String? get error => _error;
 
+  /// Akun hasil daftar mandiri yang belum mengklik tautan verifikasi email.
+  bool get needsEmailVerification => _user != null && !_user!.emailVerified;
+
   Future<bool> tryAutoLogin() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(AppConstants.tokenKey);
@@ -175,6 +178,38 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
       return false;
     }
+  }
+
+  /// Kirim ulang tautan verifikasi email ke alamat akun yang sedang login.
+  Future<Map<String, dynamic>> resendVerificationEmail() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final res = await _api.post(ApiConstants.emailVerificationUrl);
+      _isLoading = false;
+      notifyListeners();
+      return res;
+    } catch (e) {
+      _error = 'Tidak dapat terhubung ke server';
+      _isLoading = false;
+      notifyListeners();
+      return {'success': false, 'message': _error};
+    }
+  }
+
+  /// Ambil status terbaru dari server setelah pengguna membuka tautan di email.
+  Future<bool> refreshVerificationStatus() async {
+    final res = await _api.get(ApiConstants.userUrl);
+    if (res['success'] != true || res['data'] is! Map) return false;
+
+    final user = User.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+    _user = user;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AppConstants.userKey, jsonEncode(user.toJson()));
+    notifyListeners();
+    return user.emailVerified;
   }
 
   Future<void> logout() async {

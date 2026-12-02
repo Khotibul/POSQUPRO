@@ -19,10 +19,14 @@ class TenantOwnerService
     /**
      * Create the tenant owner/admin account and link it via tenants.owner_id.
      *
+     * `$emailVerified` is false for self-service signups: those accounts must
+     * confirm their email before the app opens. Accounts provisioned by a
+     * Super Admin / tenant admin are trusted and verified immediately.
+     *
      * @param  array{name?: ?string, email: string, password?: ?string}  $owner
      * @return array{0: User, 1: string} user and the plain password (shown once)
      */
-    public function create(Tenant $tenant, array $owner): array
+    public function create(Tenant $tenant, array $owner, bool $emailVerified = true): array
     {
         $plainPassword = $owner['password'] ?? Str::random(12);
 
@@ -37,6 +41,9 @@ class TenantOwnerService
             'active' => 1,
             'tenant_id' => $tenant->id,
         ];
+        if (Schema::hasColumn('users', 'email_verified_at')) {
+            $adminData['email_verified_at'] = $emailVerified ? now() : null;
+        }
         if (! Schema::hasColumn('users', 'password')) {
             unset($adminData['password']);
         }

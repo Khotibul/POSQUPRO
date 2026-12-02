@@ -470,6 +470,16 @@ class _DashboardTab extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _buildHero(context, firstName, todayTotal, todayCount, db, padding)),
+          if (auth.needsEmailVerification)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(padding, 12, padding, 0),
+              sliver: SliverToBoxAdapter(
+                child: _EmailVerificationBanner(
+                  email: auth.user?.email ?? '',
+                  onTap: () => AppNavigator.open(context, '/email-verification'),
+                ),
+              ),
+            ),
           if (subscription.subscription != null &&
               (subscription.subscription!.isTrial ||
                   subscription.subscription!.isExpired ||
@@ -702,12 +712,18 @@ class _DashboardTab extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
+                  padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
+                    color: AppColors.brandPurple,
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
                   ),
-                  child: const Icon(Icons.storefront_rounded, color: Colors.white, size: 20),
+                  child: Image.asset(
+                    'assets/icon/logo.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.storefront_rounded, color: Colors.white, size: 20),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -851,6 +867,54 @@ class _DashboardTab extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmailVerificationBanner extends StatelessWidget {
+  final String email;
+  final VoidCallback onTap;
+
+  const _EmailVerificationBanner({required this.email, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+        decoration: BoxDecoration(
+          color: AppColors.brandPurpleLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.brandPurple.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.mark_email_unread_rounded, size: 18, color: AppColors.brandPurple),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                'Email ${email.isEmpty ? 'Anda' : email} belum diverifikasi. Ketuk untuk memverifikasi.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.brandPurple,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'Verifikasi',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.brandPurple),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 16, color: AppColors.brandPurple),
           ],
         ),
       ),

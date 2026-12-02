@@ -5,6 +5,7 @@ class User {
   final String? role;
   final String? avatar;
   final int? tenantId;
+  final bool emailVerified;
   final List<String> roles;
   final List<String> permissions;
 
@@ -15,6 +16,7 @@ class User {
     this.role,
     this.avatar,
     this.tenantId,
+    this.emailVerified = true,
     this.roles = const [],
     this.permissions = const [],
   });
@@ -58,6 +60,9 @@ class User {
       tenantId: json['tenant_id'] is int
           ? json['tenant_id']
           : int.tryParse('${json['tenant_id'] ?? ''}'),
+      // Data sesi lama tanpa penanda verifikasi dianggap sudah terverifikasi
+      // agar pengguna lama tidak terlempar ke layar verifikasi.
+      emailVerified: json['email_verified'] != false,
       roles: _names(json['roles']),
       permissions: _names(json['permissions']),
     );
@@ -70,6 +75,7 @@ class User {
         'role': role,
         'avatar': avatar,
         'tenant_id': tenantId,
+        'email_verified': emailVerified,
         'roles': roles,
         'permissions': permissions,
       };

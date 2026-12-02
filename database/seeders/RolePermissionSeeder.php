@@ -170,6 +170,10 @@ class RolePermissionSeeder extends Seeder
             if (Schema::hasColumn('users', 'password') && empty($existing->password)) {
                 $updates['password'] = $hashed;
             }
+            // Akun demo/seeded adalah akun internal yang sudah dipercaya.
+            if (Schema::hasColumn('users', 'email_verified_at')) {
+                $updates['email_verified_at'] = $existing->email_verified_at ?? now();
+            }
             DB::table('users')->where('id', $existing->id)->update($updates);
             $existing->syncRoles([$role]);
 
@@ -187,6 +191,9 @@ class RolePermissionSeeder extends Seeder
         ];
         if (Schema::hasColumn('users', 'is_active')) {
             $createData['is_active'] = true;
+        }
+        if (Schema::hasColumn('users', 'email_verified_at')) {
+            $createData['email_verified_at'] = now();
         }
         if (! Schema::hasColumn('users', 'password')) {
             unset($createData['password']);

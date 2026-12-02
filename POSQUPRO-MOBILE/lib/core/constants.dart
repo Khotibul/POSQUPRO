@@ -5,6 +5,7 @@ class ApiConstants {
   static const String registerUrl = '/v1/register';
   static const String logoutUrl = '/v1/logout';
   static const String userUrl = '/user';
+  static const String emailVerificationUrl = '/v1/email/verification-notification';
 
   static const String products = '/v1/products';
   static const String categories = '/v1/categories';

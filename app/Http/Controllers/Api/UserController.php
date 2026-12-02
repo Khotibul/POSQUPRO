@@ -62,6 +62,11 @@ class UserController extends Controller
             unset($data['phone']);
         }
         $data['branch_id'] = $data['branch_id'] ?? 1;
+        // Staff dibuat oleh admin/owner (bukan daftar mandiri), jadi emailnya
+        // dianggap sudah terpercaya dan tidak perlu verifikasi.
+        if (Schema::hasColumn('users', 'email_verified_at')) {
+            $data['email_verified_at'] = now();
+        }
         // Staff created by a tenant admin belongs to that tenant.
         if (empty($data['tenant_id']) && auth()->user()?->tenant_id) {
             $data['tenant_id'] = auth()->user()->tenant_id;

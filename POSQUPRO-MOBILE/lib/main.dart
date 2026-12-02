@@ -43,6 +43,7 @@ import 'screens/plans_screen.dart';
 import 'screens/payments_screen.dart';
 import 'screens/printer_settings_screen.dart';
 import 'screens/signup_screen.dart';
+import 'screens/email_verification_screen.dart';
 import 'screens/subscription_screen.dart';
 
 final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
@@ -151,6 +152,7 @@ Widget? _pageForRoute(String? name) => switch (name) {
       '/db-setup' => DbSetupScreen(onConfigured: () {}),
       '/login' => const LoginScreen(),
       '/daftar' => const SignupScreen(),
+      '/email-verification' => const EmailVerificationScreen(),
       '/home' => const HomeScreen(),
       '/pos' => const PosScreen(),
       '/register' => const RegisterScreen(),
@@ -217,6 +219,8 @@ class _SplashOrLoginWrapperState extends State<SplashOrLoginWrapper> {
     setState(() => _showSplash = false);
 
     if (isLoggedIn) {
+      // Akun yang belum memverifikasi email tetap masuk ke beranda; pengingat
+      // verifikasi tampil sebagai banner di sana.
       Navigator.of(context).pushReplacementNamed('/home');
     } else {
       Navigator.of(context).pushReplacementNamed('/login');

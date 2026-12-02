@@ -55,13 +55,18 @@ class AuthController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-            ]);
+            ], emailVerified: false);
 
             // Demo 30 hari dengan seluruh fitur terbuka.
             app(SubscriptionService::class)->startTrial($tenant);
 
             return $owner;
         });
+
+        // Akun hasil daftar mandiri harus memverifikasi email sebelum memakai
+        // aplikasi. Tautan dikirim sekali di sini; pengguna bisa minta ulang
+        // dari halaman verifikasi.
+        $user->sendEmailVerificationNotification();
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -70,7 +75,7 @@ class AuthController extends Controller
             $user->update(['last_login_at' => now()]);
         }
 
-        return redirect('/dashboard');
+        return redirect()->route('verification.notice');
     }
 
     public function login(Request $request)

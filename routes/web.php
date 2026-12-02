@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\ParkedTransactionController;
@@ -58,10 +59,25 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
 });
 
-// Protected (mirip pos-next-js (private) group - requires auth)
+// Verifikasi email: tautan aman dari email, bisa dibuka tanpa login agar
+// pengguna mobile dapat memverifikasi lewat browser ponselnya.
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+
+// Login wajib, tetapi belum harus terverifikasi (halaman ajakan verifikasi).
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
 
+// Protected (mirip pos-next-js (private) group - requires auth)
+// Email yang belum diverifikasi tetap bisa memakai aplikasi, tetapi diberi
+// banner pengingat di layout (lihat AppLayout.vue).
+Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // POS - Kasir (role: Cashier, Super Admin, Admin) - menu page, bukan popup (hemat memori)

@@ -77,7 +77,7 @@ Route::name('api.')->group(function () {
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-            ]);
+            ], emailVerified: false);
 
             // Demo 30 hari dengan seluruh fitur terbuka.
             app(SubscriptionService::class)->startTrial($tenant);
@@ -85,11 +85,15 @@ Route::name('api.')->group(function () {
             return $owner;
         });
 
+        // Daftar mandiri: kirim tautan verifikasi email sekali di awal.
+        $user->sendEmailVerificationNotification();
+
         $token = $user->createToken('mobile-app')->plainTextToken;
         $tenant = ($user->tenant_id ?? null) ? $user->tenant()->with('plan')->first() : null;
 
         return response()->json([
             'token' => $token,
+            'verification_required' => ! $user->hasVerifiedEmail(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -97,6 +101,8 @@ Route::name('api.')->group(function () {
                 'role' => $user->role,
                 'avatar' => $user->avatar ?? null,
                 'tenant_id' => $user->tenant_id ?? null,
+                'email_verified' => $user->hasVerifiedEmail(),
+                'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'roles' => $user->getRoleNames()->values(),
                 'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
@@ -159,6 +165,7 @@ Route::name('api.')->group(function () {
 
         return response()->json([
             'token' => $token,
+            'verification_required' => ! $user->hasVerifiedEmail(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -166,6 +173,8 @@ Route::name('api.')->group(function () {
                 'role' => $user->role,
                 'avatar' => $user->avatar ?? null,
                 'tenant_id' => $user->tenant_id ?? null,
+                'email_verified' => $user->hasVerifiedEmail(),
+                'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'roles' => $user->getRoleNames()->values(),
                 'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             ],
@@ -194,10 +203,32 @@ Route::name('api.')->group(function () {
 
         return response()->json([
             ...$user->toArray(),
+            'email_verified' => $user->hasVerifiedEmail(),
             'roles' => $user->getRoleNames()->values(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values(),
         ]);
     });
+
+    // Kirim ulang tautan verifikasi email untuk akun yang sudah login di
+    // aplikasi mobile.
+    Route::middleware(['auth:sanctum', 'throttle:6,1'])
+        ->post('/v1/email/verification-notification', function (Request $request) {
+            $user = $request->user();
+
+            if ($user->hasVerifiedEmail()) {
+                return response()->json([
+                    'message' => 'Email Anda sudah terverifikasi.',
+                    'email_verified' => true,
+                ]);
+            }
+
+            $user->sendEmailVerificationNotification();
+
+            return response()->json([
+                'message' => 'Tautan verifikasi telah dikirim ke '.$user->email.'.',
+                'email_verified' => false,
+            ]);
+        });
 
     // Subscription status + billing stay reachable when a trial/plan has expired,
     // so mobile and desktop clients can show the expiry screen and pay.

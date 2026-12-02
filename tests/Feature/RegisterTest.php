@@ -7,7 +7,11 @@ use App\Models\User;
 use App\Services\TenantOwnerService;
 use Database\Seeders\PosquproSeeder;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class RegisterTest extends TestCase
@@ -46,6 +50,8 @@ class RegisterTest extends TestCase
 
     public function test_web_daftar_creates_tenant_owner_and_logs_in(): void
     {
+        Notification::fake();
+
         $this->post('/daftar', [
             'name' => 'Owner Baru',
             'store_name' => 'Toko Baru',
@@ -54,7 +60,7 @@ class RegisterTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'agree' => '1',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/email/verify');
 
         $this->assertAuthenticated();
 
@@ -65,6 +71,58 @@ class RegisterTest extends TestCase
         $owner = User::where('email', 'baru@toko.test')->firstOrFail();
         $this->assertSame($tenant->id, $owner->tenant_id);
         $this->assertSame('OWNER', $owner->role);
+        $this->assertNull($owner->email_verified_at);
+
+        Notification::assertSentTo($owner, VerifyEmail::class);
+    }
+
+    public function test_unverified_user_can_open_the_app_and_sees_the_reminder_flag(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.email_verified', false));
+
+        $this->actingAs($user)->get('/email/verify')->assertOk();
+    }
+
+    public function test_signed_verification_link_marks_the_email_verified(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]);
+
+        $this->get($url)->assertRedirect('/login?verified=1');
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_verification_link_rejects_a_wrong_hash(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $url = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
+            'id' => $user->id,
+            'hash' => sha1('wrong@example.test'),
+        ]);
+
+        $this->get($url)->assertForbidden();
+        $this->assertNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_user_can_request_a_new_verification_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)
+            ->post('/email/verification-notification')
+            ->assertRedirect();
+
+        Notification::assertSentTo($user, VerifyEmail::class);
     }
 
     public function test_web_daftar_rejects_duplicate_email(): void
@@ -97,6 +155,8 @@ class RegisterTest extends TestCase
 
     public function test_api_register_creates_token_and_user(): void
     {
+        Notification::fake();
+
         $response = $this->postJson('/api/v1/register', [
             'name' => 'Mobile Owner',
             'tenant_name' => 'Mobile Toko',
@@ -106,7 +166,9 @@ class RegisterTest extends TestCase
         ]);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'role', 'tenant_id'], 'tenant' => ['id', 'name', 'status']]);
+            ->assertJsonStructure(['token', 'user' => ['id', 'name', 'email', 'role', 'tenant_id'], 'tenant' => ['id', 'name', 'status']])
+            ->assertJsonPath('verification_required', true)
+            ->assertJsonPath('user.email_verified', false);
 
         $tenant = Tenant::where('name', 'Mobile Toko')->firstOrFail();
         $this->assertSame('trial', $tenant->status);

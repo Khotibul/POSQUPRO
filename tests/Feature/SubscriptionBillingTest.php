@@ -36,7 +36,7 @@ class SubscriptionBillingTest extends TestCase
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'agree' => '1',
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/email/verify');
 
         $tenant = Tenant::where('name', 'Toko Demo')->firstOrFail();
         $this->assertSame('trial', $tenant->status);

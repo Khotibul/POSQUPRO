@@ -12,6 +12,9 @@ class AppColors {
   static const Color secondaryDark = Color(0xFF8A6C3E);
   static const Color secondaryLight = Color(0xFFF6EEDF);
   static const Color accent = Color(0xFFD4B87E);
+  // Latar ungu untuk logo POSQUPRO (layar auth, splash, dan header setelah login).
+  static const Color brandPurple = Color(0xFF4C1D95);
+  static const Color brandPurpleLight = Color(0xFFEDE7F8);
   static const Color success = Color(0xFF1F7A5C);
   static const Color successLight = Color(0xFFE3F3EC);
   static const Color warning = Color(0xFFC08A2E);

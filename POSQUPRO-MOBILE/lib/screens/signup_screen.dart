@@ -57,7 +57,9 @@ class _SignupScreenState extends State<SignupScreen> {
     );
     if (!mounted) return;
     if (success) {
-      Navigator.of(context).pushReplacementNamed('/home');
+      Navigator.of(context).pushReplacementNamed(
+        auth.needsEmailVerification ? '/email-verification' : '/home',
+      );
     }
   }
 
@@ -136,9 +138,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             height: 62,
                             padding: const EdgeInsets.all(9),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.brandPurple,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.borderLight),
+                              border: Border.all(color: AppColors.brandPurple),
                               boxShadow: AppShadows.soft,
                             ),
                             child: Image.asset(

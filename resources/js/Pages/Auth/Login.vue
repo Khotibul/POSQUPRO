@@ -24,6 +24,11 @@ const googleUrl = '/auth/google/redirect'
       </div>
       <p class="text-center text-muted-foreground text-sm mb-6 font-medium">SIMPLE • SMART • SUCCESS</p>
 
+      <!-- Flash success (email verified) -->
+      <div v-if="flash.success" class="mb-4 p-3 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 text-sm rounded-lg">
+        {{ flash.success }}
+      </div>
+
       <!-- Flash error (from Google OAuth) -->
       <div v-if="flash.error" class="mb-4 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-sm rounded-lg">
         {{ flash.error }}

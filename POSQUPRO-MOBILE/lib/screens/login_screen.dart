@@ -77,6 +77,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success) {
       // Jangan tahan perpindahan ke beranda hanya untuk menulis kredensial.
       unawaited(_saveCredentials());
+      // Email yang belum diverifikasi tetap masuk beranda; pengingat tampil
+      // sebagai banner di halaman utama.
       Navigator.of(context).pushReplacementNamed('/home');
     }
   }
@@ -130,9 +132,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             height: 62,
                             padding: const EdgeInsets.all(9),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.brandPurple,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.borderLight),
+                              border: Border.all(color: AppColors.brandPurple),
                               boxShadow: AppShadows.soft,
                             ),
                             child: Image.asset(

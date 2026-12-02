@@ -21,6 +21,29 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Email Verification (SMTP)
+
+Pendaftar baru (website `/daftar` dan Android `POST /api/v1/register`) menerima
+tautan verifikasi email. Agar email benar-benar terkirim, isi variabel SMTP di
+`.env` (contoh lengkap ada di `.env.example`):
+
+| Variabel | Keterangan |
+| --- | --- |
+| `MAIL_MAILER` | `smtp` untuk pengiriman nyata, `log` untuk pengembangan (email ditulis ke `storage/logs/laravel.log`). |
+| `MAIL_SCHEME` | Biarkan kosong/`null` untuk port 587 (STARTTLS), isi `smtps` untuk port 465 (SSL/TLS). |
+| `MAIL_HOST` | Host SMTP penyedia, misal `smtp.gmail.com` atau `smtp.hostinger.com`. |
+| `MAIL_PORT` | `587` (STARTTLS) atau `465` (SSL/TLS). |
+| `MAIL_USERNAME` | Akun SMTP. Untuk Gmail gunakan App Password, bukan password akun. |
+| `MAIL_PASSWORD` | Password/App Password akun SMTP. |
+| `MAIL_FROM_ADDRESS` | Alamat pengirim; gunakan domain yang sudah diverifikasi di penyedia SMTP agar tidak masuk spam. |
+| `MAIL_FROM_NAME` | Nama pengirim yang tampil di kotak masuk. |
+
+Setelah mengubah `.env`, jalankan `php artisan config:clear` (atau
+`php artisan optimize:clear`) agar konfigurasi baru dipakai. Halaman verifikasi
+website tersedia di `/email/verify`, tombol kirim ulang ada di banner dashboard
+dan di halaman tersebut, sedangkan aplikasi Android menampilkan banner yang sama
+di beranda.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

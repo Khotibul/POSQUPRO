@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import { useAppLayout } from '@/Composables/useAppLayout'
 import { useToast } from '@/Composables/useToast'
@@ -20,9 +20,26 @@ const {
   closeMobileSidebar
 } = useAppLayout()
 
-const { toasts, remove } = useToast()
+const { toasts, show, remove } = useToast()
 
 const user = computed(() => page.props.auth?.user)
+
+const needsEmailVerification = computed(() =>
+  !!user.value && user.value.email_verified === false
+)
+
+const resendingVerification = ref(false)
+
+function resendVerificationEmail() {
+  if (resendingVerification.value) return
+  resendingVerification.value = true
+  router.post('/email/verification-notification', {}, {
+    preserveScroll: true,
+    onSuccess: () => show('Tautan verifikasi telah dikirim ulang. Periksa email Anda.', { type: 'success' }),
+    onError: () => show('Gagal mengirim tautan verifikasi. Coba lagi nanti.', { type: 'error' }),
+    onFinish: () => { resendingVerification.value = false },
+  })
+}
 
 const tenant = computed(() => page.props.tenant)
 const planFeatures = computed(() => page.props.tenant?.features || null)
@@ -116,6 +133,31 @@ onUnmounted(() => {
       />
 
       <main class="flex-1 p-4 lg:p-6 overflow-auto bg-muted/30 min-h-[calc(100vh-4rem)]">
+        <div
+          v-if="needsEmailVerification"
+          class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm bg-purple-50 text-purple-900 border border-purple-200"
+        >
+          <span class="flex items-start gap-2">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>
+              Email <strong>{{ user.email }}</strong> belum diverifikasi. Buka tautan yang kami kirim untuk mengaktifkan verifikasi.
+            </span>
+          </span>
+          <span class="flex items-center gap-3 whitespace-nowrap">
+            <button
+              type="button"
+              :disabled="resendingVerification"
+              @click="resendVerificationEmail"
+              class="font-semibold underline disabled:opacity-50"
+            >
+              {{ resendingVerification ? 'Mengirim...' : 'Kirim ulang email' }}
+            </button>
+            <a href="/email/verify" class="font-semibold underline">Buka halaman verifikasi</a>
+          </span>
+        </div>
+
         <div
           v-if="showSubscriptionBanner"
           class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl px-4 py-3 text-sm"
