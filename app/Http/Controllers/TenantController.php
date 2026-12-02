@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\SubscriptionService;
 use App\Services\TenantOwnerService;
 use Illuminate\Http\Request;
@@ -120,6 +121,12 @@ class TenantController extends Controller
 
     public function update(Request $request, Tenant $tenant)
     {
+        // Tenant lama bisa belum punya owner_id; pakai akun owner berdasarkan
+        // tenant_id supaya validasi email unik tidak menolak email owner sendiri.
+        $ownerId = $tenant->owner_id
+            ?? User::where('tenant_id', $tenant->id)->where('role', 'OWNER')->value('id')
+            ?? 0;
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'slug' => 'sometimes|nullable|string|max:80|unique:tenants,slug,'.$tenant->id,
@@ -135,7 +142,7 @@ class TenantController extends Controller
             'suspended_at' => 'nullable|date',
             'plan_id' => 'nullable|exists:plans,id',
             'owner_name' => 'sometimes|nullable|string|max:255',
-            'owner_email' => 'sometimes|nullable|email|max:255|unique:users,email,'.($tenant->owner_id ?? 0),
+            'owner_email' => 'sometimes|nullable|email|max:255|unique:users,email,'.$ownerId,
             'owner_password' => 'sometimes|nullable|string|min:8',
         ]);
 

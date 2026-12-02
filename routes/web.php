@@ -262,6 +262,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/billing/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
         Route::post('/billing/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+        Route::put('/billing/invoices/{invoice}', [InvoiceController::class, 'update'])->name('invoices.update');
         Route::post('/billing/invoices/{invoice}/pay', [InvoiceController::class, 'markPaid'])->name('invoices.markPaid');
         Route::delete('/billing/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
     });

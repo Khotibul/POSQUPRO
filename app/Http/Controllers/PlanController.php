@@ -49,6 +49,7 @@ class PlanController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255|unique:plans,slug,'.$plan->id,
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'price_yearly' => 'nullable|numeric|min:0',
@@ -63,6 +64,11 @@ class PlanController extends Controller
             'is_active' => 'boolean',
             'sort_order' => 'nullable|integer|min:0',
         ]);
+
+        // Slug boleh diubah lewat modal edit, tetapi jangan sampai kosong.
+        if (array_key_exists('slug', $validated) && empty($validated['slug'])) {
+            unset($validated['slug']);
+        }
 
         $plan->update($validated);
 

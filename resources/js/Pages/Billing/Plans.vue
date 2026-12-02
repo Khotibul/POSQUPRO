@@ -4,6 +4,7 @@ import { router } from '@inertiajs/vue3'
 import { useToast } from '@/Composables/useToast'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import Card from '@/Components/UI/Card.vue'
+import Badge from '@/Components/UI/Badge.vue'
 import Button from '@/Components/UI/Button.vue'
 import Modal from '@/Components/UI/Modal.vue'
 import {
@@ -66,14 +67,20 @@ function openEdit(plan) {
   showModal.value = true
 }
 
+function firstError(err) {
+  const message = Object.values(err || {})[0]
+  return typeof message === 'string' ? message : 'Gagal menyimpan paket'
+}
+
 async function savePlan() {
   loading.value = true
   const url = editingPlan.value ? `/billing/plans/${editingPlan.value.id}` : '/billing/plans'
   const method = editingPlan.value ? router.put : router.post
   try {
     await method(url, form.value, {
+      preserveScroll: true,
       onSuccess: () => { showModal.value = false; success(editingPlan.value ? 'Paket diperbarui' : 'Paket ditambahkan') },
-      onError: (err) => error(err),
+      onError: (err) => error(firstError(err)),
       onFinish: () => { loading.value = false },
     })
   } catch (e) { loading.value = false }

@@ -85,6 +85,18 @@ class TenantOwnerService
         }
 
         $user = $tenant->owner;
+
+        // Tenant lama bisa saja belum menyimpan owner_id padahal akun ownernya
+        // sudah ada. Cari berdasarkan email agar edit tidak membuat akun
+        // duplikat (dan gagal karena email unik).
+        if ($user === null && ! empty($fields['email'])) {
+            $existing = User::where('email', $fields['email'])->first();
+            if ($existing !== null && ($existing->tenant_id === null || (int) $existing->tenant_id === (int) $tenant->id)) {
+                $user = $existing;
+                $tenant->update(['owner_id' => $user->id]);
+            }
+        }
+
         if ($user === null) {
             if (empty($fields['email'])) {
                 return null;

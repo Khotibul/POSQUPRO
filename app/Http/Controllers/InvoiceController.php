@@ -65,6 +65,38 @@ class InvoiceController extends Controller
         return back()->with('success', "Invoice {$invoice->invoice_number} dibuat");
     }
 
+    public function update(Request $request, Invoice $invoice)
+    {
+        $validated = $request->validate([
+            'plan_id' => 'sometimes|nullable|exists:plans,id',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'required|in:draft,pending,paid,overdue,cancelled',
+            'due_at' => 'nullable|date',
+            'notes' => 'nullable|string',
+        ]);
+
+        $wasPaid = $invoice->status === 'paid';
+        $subtotal = (float) $validated['amount'];
+        $taxAmount = round($subtotal * 0.11, 2);
+
+        $invoice->update([
+            'plan_id' => $validated['plan_id'] ?? $invoice->plan_id,
+            'subtotal' => $subtotal,
+            'tax_amount' => $taxAmount,
+            'total' => $subtotal + $taxAmount,
+            'status' => $validated['status'],
+            'due_at' => $validated['due_at'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        // Mengubah status menjadi lunas ikut mengaktifkan/memperpanjang langganan.
+        if ($validated['status'] === 'paid' && ! $wasPaid) {
+            app(SubscriptionService::class)->markInvoicePaid($invoice);
+        }
+
+        return back()->with('success', "Invoice {$invoice->invoice_number} diperbarui");
+    }
+
     public function markPaid(Invoice $invoice)
     {
         $invoice->update([
