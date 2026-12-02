@@ -93,7 +93,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         height: 62,
                         padding: const EdgeInsets.all(9),
                         decoration: BoxDecoration(
-                          color: AppColors.brandPurple,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
                           boxShadow: AppShadows.soft,
                         ),

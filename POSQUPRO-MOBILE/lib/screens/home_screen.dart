@@ -41,7 +41,7 @@ bool _canUseAction(_Action action, User? user) {
 }
 
 const _primaryActions = <_Action>[
-  _Action(Icons.add_shopping_cart_rounded, 'Kasir', '/pos', [Color(0xFF14685B), Color(0xFF0B3F39)], permission: 'pos.access'),
+  _Action(Icons.add_shopping_cart_rounded, 'Kasir', '/pos', [Color(0xFF2563EB), Color(0xFF1E3A8A)], permission: 'pos.access'),
   _Action(Icons.inventory_2_rounded, 'Produk', '/products', [Color(0xFF3D6E8F), Color(0xFF274B63)], permission: 'products.view'),
   _Action(Icons.people_rounded, 'Pelanggan', '/customers', [Color(0xFFB08D57), Color(0xFF8A6C3E)], permission: 'customers.view'),
   _Action(Icons.receipt_long_rounded, 'Riwayat', '/transactions', [Color(0xFF7A6A9B), Color(0xFF54466F)], permission: 'transactions.view'),
@@ -714,9 +714,8 @@ class _DashboardTab extends StatelessWidget {
                   height: 40,
                   padding: const EdgeInsets.all(5),
                   decoration: BoxDecoration(
-                    color: AppColors.brandPurple,
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
                   ),
                   child: Image.asset(
                     'assets/icon/logo.png',

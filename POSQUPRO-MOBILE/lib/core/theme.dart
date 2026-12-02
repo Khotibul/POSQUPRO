@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Palet "Emerald & Champagne": hijau zamrud dalam dipadu emas champagne
-/// di atas latar ivory hangat. Ditujukan untuk kesan premium namun tetap
-/// nyaman dipakai berjam-jam di layar kasir.
+/// Palet "Blue & Champagne": biru dalam dipadu emas champagne di atas latar
+/// ivory hangat. Ditujukan untuk kesan premium namun tetap nyaman dipakai
+/// berjam-jam di layar kasir.
 class AppColors {
-  static const Color primary = Color(0xFF0E4D45);
-  static const Color primaryDark = Color(0xFF083730);
-  static const Color primaryLight = Color(0xFF6FA396);
-  static const Color primarySurface = Color(0xFFE8F2EE);
+  static const Color primary = Color(0xFF1D4ED8);
+  static const Color primaryDark = Color(0xFF1E3A8A);
+  static const Color primaryLight = Color(0xFF93C5FD);
+  static const Color primarySurface = Color(0xFFE8EFFC);
   static const Color secondary = Color(0xFFB08D57);
   static const Color secondaryDark = Color(0xFF8A6C3E);
   static const Color secondaryLight = Color(0xFFF6EEDF);
@@ -39,7 +39,7 @@ class AppGradients {
   static const LinearGradient hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0B3F39), Color(0xFF14685B)],
+    colors: [Color(0xFF1E3A8A), Color(0xFF2563EB)],
   );
 
   static const LinearGradient gold = LinearGradient(
@@ -57,11 +57,11 @@ class AppGradients {
 
 class AppShadows {
   static const List<BoxShadow> soft = [
-    BoxShadow(color: Color(0x120B3F39), blurRadius: 18, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x121E3A8A), blurRadius: 18, offset: Offset(0, 8)),
   ];
 
   static const List<BoxShadow> lifted = [
-    BoxShadow(color: Color(0x1F0B3F39), blurRadius: 26, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x1F1E3A8A), blurRadius: 26, offset: Offset(0, 12)),
   ];
 
   static const List<BoxShadow> gold = [

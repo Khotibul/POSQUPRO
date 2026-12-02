@@ -90,7 +90,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 height: 88,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.brandPurple,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: AppShadows.gold,
                 ),

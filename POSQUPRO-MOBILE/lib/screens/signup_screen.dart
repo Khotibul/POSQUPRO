@@ -138,9 +138,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             height: 62,
                             padding: const EdgeInsets.all(9),
                             decoration: BoxDecoration(
-                              color: AppColors.brandPurple,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: AppColors.brandPurple),
+                              border: Border.all(color: AppColors.border),
                               boxShadow: AppShadows.soft,
                             ),
                             child: Image.asset(
