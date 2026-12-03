@@ -30,10 +30,12 @@ return [
 
     'disks' => [
 
+        // Serve privat dimatikan karena memakai URI /storage yang sama dengan
+        // foto publik. Penyajian /storage ditangani StorageFileController.
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -30,12 +30,12 @@ class _PressableScaleState extends State<PressableScale> {
       behavior: HitTestBehavior.opaque,
       onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
       onTapCancel: widget.onTap == null ? null : () => setState(() => _pressed = false),
+      // onTapUp hanya mengembalikan animasi tekan. Aksi dipanggil sekali di
+      // onTap; memanggilnya di sini juga membuat satu ketukan terhitung dua
+      // kali (mis. produk masuk keranjang dua kali).
       onTapUp: widget.onTap == null
           ? null
-          : (_) {
-              setState(() => _pressed = false);
-              widget.onTap?.call();
-            },
+          : (_) => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _pressed ? widget.pressedScale : 1,

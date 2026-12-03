@@ -14,6 +14,7 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\SaasController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StorageFileController;
 use App\Http\Controllers\TenantController;
 use App\Http\Controllers\TransactionController;
 use App\Models\Branch;
@@ -45,6 +46,11 @@ Route::get('/', function () {
 
     return view('welcome');
 });
+
+// Fallback foto/file storage saat symlink public/storage belum ada di server.
+Route::get('/storage/{path}', [StorageFileController::class, 'show'])
+    ->where('path', '.*')
+    ->name('storage.file');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
