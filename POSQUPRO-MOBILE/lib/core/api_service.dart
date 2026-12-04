@@ -18,6 +18,11 @@ class ApiService {
   bool _tokenLoaded = false;
   String _baseUrl = AppConstants.defaultBaseUrl;
 
+  /// Satu koneksi dipakai ulang untuk semua request (HTTP keep-alive).
+  /// Sebelumnya setiap panggilan membuka koneksi + TLS baru, sehingga rangkaian
+  /// request setelah login terasa lambat di jaringan seluler.
+  final http.Client _client = http.Client();
+
   String get baseUrl => _baseUrl;
 
   /// Menormalkan URL server: selalu memakai skema http/https dan berakhiran
@@ -121,16 +126,32 @@ class ApiService {
       () async {
         final uri = Uri.parse('$_baseUrl$endpoint')
             .replace(queryParameters: queryParams);
-        return http.get(uri, headers: await _headers()).timeout(_timeout);
+        return _client.get(uri, headers: await _headers()).timeout(_timeout);
       },
       retry: true,
     );
   }
 
+  /// Panggil endpoint ringan lebih awal untuk membangunkan backend dan
+  /// membuka koneksi TLS, supaya tombol Masuk tidak menunggu server dingin.
+  /// Kegagalan diabaikan karena ini hanya pemanasan.
+  Future<void> warmUp() async {
+    try {
+      await _client
+          .get(
+            Uri.parse('$_baseUrl/v1/user'),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      // Pemanasan bersifat opsional.
+    }
+  }
+
   Future<Map<String, dynamic>> post(String endpoint,
       {Map<String, dynamic>? body}) {
     return _send(() async {
-      return http
+      return _client
           .post(
             Uri.parse('$_baseUrl$endpoint'),
             headers: await _headers(),
@@ -143,7 +164,7 @@ class ApiService {
   Future<Map<String, dynamic>> put(String endpoint,
       {Map<String, dynamic>? body}) {
     return _send(() async {
-      return http
+      return _client
           .put(
             Uri.parse('$_baseUrl$endpoint'),
             headers: await _headers(),
@@ -155,7 +176,7 @@ class ApiService {
 
   Future<Map<String, dynamic>> delete(String endpoint) {
     return _send(() async {
-      return http
+      return _client
           .delete(Uri.parse('$_baseUrl$endpoint'), headers: await _headers())
           .timeout(_timeout);
     });
@@ -175,7 +196,7 @@ class ApiService {
             ..headers.addAll(headers);
       if (fields != null) request.fields.addAll(fields);
       request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
-      final streamed = await request.send().timeout(_uploadTimeout);
+      final streamed = await _client.send(request).timeout(_uploadTimeout);
       return http.Response.fromStream(streamed);
     }, timeout: _uploadTimeout);
   }
@@ -198,7 +219,7 @@ class ApiService {
       request.files.add(
         http.MultipartFile.fromBytes(fileField, bytes, filename: filename),
       );
-      final streamed = await request.send().timeout(_uploadTimeout);
+      final streamed = await _client.send(request).timeout(_uploadTimeout);
       return http.Response.fromStream(streamed);
     }, timeout: _uploadTimeout);
   }

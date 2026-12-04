@@ -201,7 +201,12 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
                 border: Border.all(color: AppColors.border),
               ),
               child: Text(
-                text.replaceAll('\x1B', '').replaceAll(RegExp(r'\[[0-9;]*m'), ''),
+                // Buang perintah ESC/POS beserta parameternya agar pratinjau
+                // hanya menampilkan teks struk yang akan tercetak.
+                text
+                    .replaceAll(RegExp(r'\x1B[3a].'), '')
+                    .replaceAll(RegExp(r'[\x00-\x09\x0B-\x1F]'), '')
+                    .replaceAll(RegExp(r'\[[0-9;]*m'), ''),
                 style: const TextStyle(fontFamily: 'monospace', fontSize: 11, height: 1.35),
               ),
             ),

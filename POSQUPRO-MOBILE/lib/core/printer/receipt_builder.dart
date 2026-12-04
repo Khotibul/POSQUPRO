@@ -49,6 +49,24 @@ class ReceiptData {
 }
 
 class ReceiptBuilder {
+  /// Jarak antar baris (dot) yang dipakai printer thermal. Nilai bawaan
+  /// pabrikan sering terlalu longgar sehingga struk memakan banyak kertas;
+  /// nilai ini menjaga teks tetap rapat tanpa saling menimpa.
+  static int lineSpacingDots(String paperWidth) {
+    switch (paperWidth) {
+      case '48':
+      case '48mm':
+        return 26;
+      case '58':
+      case '58mm':
+        return 28;
+      case '80':
+      case '80mm':
+      default:
+        return 30;
+    }
+  }
+
   static int charsPerLine(String paperWidth) {
     switch (paperWidth) {
       case '48':
@@ -136,15 +154,21 @@ class ReceiptBuilder {
     final sepDash = '-' * width;
     final sb = StringBuffer();
 
+    // Perintah ESC/POS ditulis tanpa newline. Memakai writeln membuat printer
+    // ikut mencetak satu baris kosong setiap kali perataan diubah (jarak
+    // struk jadi renggang). ESC 3 n mengatur jarak antarbaris secara eksplisit
+    // agar hasil di Android sama rapi dengan di web.
+    sb.write('\x1B\x33${String.fromCharCode(lineSpacingDots(paperWidth))}');
+
     // Header (centered)
-    sb.writeln('\x1B\x61\x01');
+    sb.write('\x1B\x61\x01');
     sb.writeln(_center(headerTitle, width));
     if (headerSubtitle.trim().isNotEmpty) {
       for (final line in _wrap(headerSubtitle, width).split('\n')) {
         sb.writeln(_center(line, width));
       }
     }
-    sb.writeln('\x1B\x61\x00');
+    sb.write('\x1B\x61\x00');
 
     // Meta
     final dateStr = receipt.createdAt.toLocal().toString().substring(0, 16).replaceAll('T', ' ');
@@ -202,14 +226,12 @@ class ReceiptBuilder {
     }
 
     sb.writeln(sepFull);
-    sb.writeln('\x1B\x61\x01');
+    sb.write('\x1B\x61\x01');
     if (footerNote.trim().isNotEmpty) {
       for (final line in _wrap(footerNote, width).split('\n')) {
         sb.writeln(_center(line, width));
       }
     }
-    sb.writeln();
-    sb.writeln();
 
     return sb.toString();
   }
@@ -218,7 +240,8 @@ class ReceiptBuilder {
   static List<int> toBytes(String text) {
     final init = <int>[0x1B, 0x40];
     final body = text.codeUnits; // Latin-1 safe for ESC/POS thermal
-    final feed = <int>[0x0A, 0x0A, 0x0A];
+    // Cukup 2 baris kosong sebelum potong; 3+ membuat sisa kertas terbuang.
+    final feed = <int>[0x0A, 0x0A];
     final cut = <int>[0x1D, 0x56, 0x41, 0x00];
     return <int>[...init, ...body, ...feed, ...cut];
   }

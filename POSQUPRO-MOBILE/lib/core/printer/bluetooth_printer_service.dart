@@ -151,7 +151,7 @@ class BluetoothPrinterService {
   static List<int> _encode(String text) {
     final init = <int>[0x1B, 0x40];
     final body = latin1.encode(text);
-    final feed = <int>[0x0A, 0x0A, 0x0A];
+    final feed = <int>[0x0A, 0x0A];
     final cut = <int>[0x1D, 0x56, 0x41, 0x00];
     return <int>[...init, ...body, ...feed, ...cut];
   }

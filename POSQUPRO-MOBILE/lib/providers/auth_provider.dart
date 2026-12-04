@@ -56,7 +56,12 @@ class AuthProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     _api.setToken(token);
     try {
-      final res = await _api.get(ApiConstants.userUrl);
+      // Jangan biarkan pembukaan aplikasi menunggu timeout penuh: bila server
+      // lambat/tidak terjangkau, sesi cache dipakai agar kasir cepat masuk.
+      final res = await _api.get(ApiConstants.userUrl).timeout(
+            const Duration(seconds: 8),
+            onTimeout: () => <String, dynamic>{'success': false},
+          );
       if (res['success'] == true) {
         final userData = res['data'];
         _user = User.fromJson(userData);
