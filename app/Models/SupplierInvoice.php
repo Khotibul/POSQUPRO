@@ -2,15 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SupplierInvoice extends Model
 {
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
-    protected $fillable = ['invoice_number', 'supplier_id', 'purchase_order_id', 'invoice_date', 'due_date', 'amount', 'paid_amount', 'status', 'notes'];
+    protected $fillable = ['tenant_id', 'invoice_number', 'supplier_id', 'purchase_order_id', 'invoice_date', 'due_date', 'amount', 'paid_amount', 'status', 'notes'];
 
     protected $casts = [
         'invoice_date' => 'date',

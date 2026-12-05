@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\SettingsStore;
+use App\Support\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -11,7 +12,7 @@ class SettingService
 {
     public function get(string $key, $default = null)
     {
-        return Cache::remember("setting.{$key}", 3600, fn () => SettingsStore::get($key, $default));
+        return Cache::remember($this->cacheKey($key), 3600, fn () => SettingsStore::get($key, $default));
     }
 
     public function set(string $key, $value, string $type = 'string', string $group = 'general', ?string $label = null, ?string $description = null): bool
@@ -31,27 +32,44 @@ class SettingService
             if (Schema::hasColumn('settings', 'updated_at')) {
                 $row['updated_at'] = now();
             }
-            $exists = DB::table('settings')->where('key', $key)->exists();
-            if ($exists) {
-                DB::table('settings')->where('key', $key)->update($row);
+
+            $hasTenant = Schema::hasColumn('settings', 'tenant_id');
+            $tenantId = $hasTenant ? TenantContext::id() : null;
+            if (SettingsStore::isClientFacingKey($key) && Schema::hasColumn('settings', 'is_public')) {
+                $row['is_public'] = true;
+            }
+
+            $query = DB::table('settings')->where('key', $key);
+            if ($hasTenant) {
+                $tenantId === null
+                    ? $query->whereNull('tenant_id')
+                    : $query->where('tenant_id', $tenantId);
+            }
+
+            if ($query->exists()) {
+                $query->update($row);
             } else {
                 $row['key'] = $key;
                 $row['group'] = $group;
+                if ($hasTenant) {
+                    $row['tenant_id'] = $tenantId;
+                }
                 if (Schema::hasColumn('settings', 'created_at')) {
                     $row['created_at'] = now();
                 }
                 DB::table('settings')->insert($row);
             }
-            // Make client-facing keys readable via /v1/settings/public.
-            if (Schema::hasColumn('settings', 'is_public') && preg_match('/^(printer|store|receipt|pos|product\.pos)\./', $key)) {
-                DB::table('settings')->where('key', $key)->update(['is_public' => true]);
-            }
         } else {
             SettingsStore::set($key, $value, $group);
         }
-        Cache::forget("setting.{$key}");
+        Cache::forget($this->cacheKey($key));
 
         return true;
+    }
+
+    private function cacheKey(string $key): string
+    {
+        return 'setting.'.(TenantContext::id() ?? 'platform').'.'.$key;
     }
 
     public function getGroup(string $group): array

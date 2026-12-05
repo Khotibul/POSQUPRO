@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\PaymentMethod;
 use App\Models\Tax;
 use App\Support\SettingsStore;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
@@ -20,7 +20,7 @@ class SettingController extends Controller
             'settings' => SettingsStore::all(),
             'taxes' => Schema::hasTable('taxes') ? Tax::orderBy('name')->get() : [],
             'paymentMethods' => Schema::hasTable('payment_methods') ? PaymentMethod::orderBy('name')->get() : [],
-            'branches' => Schema::hasTable('branches') ? DB::table('branches')->where('active', 1)->get() : [],
+            'branches' => Schema::hasTable('branches') ? Branch::where('active', 1)->get() : [],
         ]);
     }
 

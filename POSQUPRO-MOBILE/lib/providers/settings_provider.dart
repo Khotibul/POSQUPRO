@@ -7,7 +7,7 @@ import '../core/constants.dart';
 import '../models/setting.dart';
 
 class SettingsProvider extends ChangeNotifier {
-  static const String _cacheKey = 'public_settings_cache_v1';
+  static const String _cachePrefix = 'public_settings_cache_v2_';
 
   final ApiService _api = ApiService();
 
@@ -87,9 +87,9 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.post(ApiConstants.settings, body: {
-        'setting_key': key,
-        'setting_value': value,
+      final res = await _api.post(ApiConstants.settingsClient, body: {
+        'key': key,
+        'value': value,
       });
       if (res['success'] == true) {
         return true;
@@ -133,10 +133,10 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.post(ApiConstants.settings, body: {
+      final res = await _api.post(ApiConstants.settingsClient, body: {
         'key': key,
         'value': value,
-        'group': key.split('.').first,
+        'type': 'string',
       });
       if (res['success'] == true) {
         return true;
@@ -150,14 +150,33 @@ class SettingsProvider extends ChangeNotifier {
     return true;
   }
 
+  /// Reset state di memori saja. Cache per perangkat sengaja dipertahankan
+  /// agar pengaturan pengguna tetap ada setelah logout lalu login kembali.
   Future<void> clear() async {
     _publicSettings = {};
     _settings = [];
     _cacheLoaded = false;
     _error = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_cacheKey);
     notifyListeners();
+  }
+
+  /// Cache dipisah per tenant/user supaya akun berbeda di satu perangkat tidak
+  /// saling menimpa pengaturan.
+  Future<String> _cacheKey() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(AppConstants.userKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          final userId = decoded['id'];
+          if (userId != null) return '${_cachePrefix}u$userId';
+          final tenantId = decoded['tenant_id'];
+          if (tenantId != null) return '${_cachePrefix}t$tenantId';
+        }
+      }
+    } catch (_) {}
+    return '${_cachePrefix}g';
   }
 
   Future<void> _restoreCache() async {
@@ -166,7 +185,16 @@ class SettingsProvider extends ChangeNotifier {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_cacheKey);
+      final key = await _cacheKey();
+      var raw = prefs.getString(key);
+      if (raw == null || raw.isEmpty) {
+        // Pindahkan cache versi lama (global, satu perangkat) ke cache milik
+        // akun aktif agar pengaturan yang sudah ada tidak hilang.
+        raw = prefs.getString('public_settings_cache_v1');
+        if (raw != null && raw.isNotEmpty) {
+          await prefs.setString(key, raw);
+        }
+      }
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
@@ -182,7 +210,7 @@ class SettingsProvider extends ChangeNotifier {
   Future<void> _persistCache() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_cacheKey, jsonEncode(_publicSettings));
+      await prefs.setString(await _cacheKey(), jsonEncode(_publicSettings));
     } catch (_) {}
   }
 }

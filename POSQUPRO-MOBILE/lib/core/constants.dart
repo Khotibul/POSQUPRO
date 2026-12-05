@@ -15,6 +15,7 @@ class ApiConstants {
   static const String units = '/v1/unit-quantities';
   static const String taxes = '/v1/taxes';
   static const String settings = '/v1/settings';
+  static const String settingsClient = '/v1/settings/client';
   static const String settingsPublic = '/v1/settings/public';
   static const String financeSummary = '/v1/finance/summary';
   static const String reportsSales = '/v1/reports/sales';

@@ -304,9 +304,12 @@ Route::name('api.')->group(function () {
         Route::apiResource('activity-logs', ActivityLogController::class)->only(['index'])->middleware('plan.feature:reports');
         Route::apiResource('branches', BranchController::class)->middleware('plan.feature:multi_branch');
         Route::apiResource('warehouses', WarehouseController::class)->middleware('plan.feature:multi_branch');
-        Route::apiResource('settings', SettingController::class)->middleware('permission:settings.view');
+        // Rute statis harus didaftarkan sebelum apiResource agar
+        // `/settings/public` tidak dianggap sebagai `/settings/{setting}`.
         Route::get('settings/public', [SettingController::class, 'public']);
         Route::get('settings/group/{group}', [SettingController::class, 'group']);
+        Route::post('settings/client', [SettingController::class, 'updateClient'])->middleware('throttle:60,1');
+        Route::apiResource('settings', SettingController::class)->middleware('permission:settings.view');
 
         Route::middleware('plan.feature:reports')->group(function () {
             Route::get('finance/summary', [FinanceController::class, 'summary']);

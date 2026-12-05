@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class ProductResource extends JsonResource
 {
@@ -59,13 +58,30 @@ class ProductResource extends JsonResource
         }
 
         if (preg_match('#^https?://#i', $value)) {
+            // Data lama bisa menyimpan URL localhost dari APP_URL yang salah;
+            // arahkan ke host yang sedang dipakai agar tampil di semua client.
+            $parts = parse_url($value);
+            if (is_array($parts) && self::isLoopbackHost((string) ($parts['host'] ?? ''))) {
+                $path = ($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
+
+                return url($path);
+            }
+
             return $value;
         }
 
-        if (str_starts_with($value, '/')) {
-            return url($value);
+        $path = ltrim($value, '/');
+        if (str_starts_with($path, 'storage/')) {
+            return url('/'.$path);
         }
 
-        return Storage::disk('public')->url($value);
+        return url('/storage/'.$path);
+    }
+
+    private static function isLoopbackHost(string $host): bool
+    {
+        $host = strtolower($host);
+
+        return in_array($host, ['localhost', '127.0.0.1', '::1', '10.0.2.2'], true);
     }
 }

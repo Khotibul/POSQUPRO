@@ -42,6 +42,40 @@ class SettingController extends Controller
         return response()->json($this->service->getGroup($group));
     }
 
+    /**
+     * Simpan preferensi client (printer/struk/POS) dari aplikasi mobile atau
+     * desktop. Endpoint ini tidak membutuhkan permission settings.manage agar
+     * kasir tetap bisa menyimpan pengaturan printer miliknya sendiri.
+     */
+    public function updateClient(Request $request)
+    {
+        $data = $request->validate([
+            'key' => ['required', 'string'],
+            'value' => ['nullable'],
+            'type' => ['sometimes', 'in:string,json,boolean,integer,decimal'],
+        ]);
+
+        $key = trim($data['key']);
+        if (! SettingsStore::isClientFacingKey($key)) {
+            return response()->json(['message' => 'Key pengaturan tidak diizinkan.'], 422);
+        }
+
+        // Nama/alamat toko hanya boleh diubah pengelola pengaturan.
+        if (str_starts_with($key, 'store.') && ! $request->user()?->can('settings.manage')) {
+            return response()->json(['message' => 'Tidak memiliki akses mengubah pengaturan toko.'], 403);
+        }
+
+        $value = $data['value'] ?? '';
+        $this->service->set(
+            $key,
+            $value,
+            $data['type'] ?? 'string',
+            explode('.', $key)[0],
+        );
+
+        return response()->json(['key' => $key, 'value' => $value]);
+    }
+
     public function store(Request $request)
     {
         // Accept both Laravel-style (key/value) and legacy mobile (setting_key/setting_value) payloads

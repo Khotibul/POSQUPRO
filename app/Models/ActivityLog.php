@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,9 +10,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class ActivityLog extends Model
 {
-    use HasFactory;
+    use BelongsToTenant, HasFactory;
 
-    protected $fillable = ['subject_type', 'subject_id', 'user_id', 'event', 'description', 'properties', 'ip_address', 'user_agent'];
+    // Tabel legacy hanya punya created_at (diisi otomatis oleh database).
+    public $timestamps = false;
+
+    protected $fillable = ['tenant_id', 'subject_type', 'subject_id', 'user_id', 'event', 'description', 'properties', 'ip_address', 'user_agent'];
 
     protected $casts = [
         'properties' => 'array',

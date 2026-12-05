@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\Schema;
  * description, is_public), while Java/desktop installs use
  * (setting_key, setting_value, setting_group). All reads return normalized
  * ['id', 'key', 'value', 'group'] rows so callers never touch a missing column.
+ *
+ * Settings are tenant-owned: rows written by a tenant keep its tenant_id and
+ * override platform defaults (tenant_id NULL) with the same key. Tenants only
+ * ever read their own rows plus those shared defaults.
  */
 class SettingsStore
 {
@@ -48,19 +52,42 @@ class SettingsStore
     }
 
     /**
-     * All settings normalized to ['id', 'key', 'value', 'group'].
+     * All settings visible to the current tenant, normalized to
+     * ['id', 'key', 'value', 'group']. Duplicate keys keep the tenant value.
      *
      * @return array<int, array{id: mixed, key: string, value: ?string, group: ?string}>
      */
     public static function all(): array
     {
-        return match (self::mode()) {
-            'laravel' => DB::table('settings')->orderBy('id')->get(['id', 'key', 'value', 'group'])
-                ->map(fn ($s) => ['id' => $s->id, 'key' => $s->key, 'value' => $s->value, 'group' => $s->group])->all(),
-            'java' => DB::table('settings')->whereNotNull('setting_key')->orderBy('id')->get(['id', 'setting_key', 'setting_value', 'setting_group'])
-                ->map(fn ($s) => ['id' => $s->id, 'key' => $s->setting_key, 'value' => $s->setting_value, 'group' => $s->setting_group])->all(),
-            default => [],
-        };
+        if (self::mode() === 'java') {
+            return DB::table('settings')->whereNotNull('setting_key')->orderBy('id')
+                ->get(['id', 'setting_key', 'setting_value', 'setting_group'])
+                ->map(fn ($s) => ['id' => $s->id, 'key' => $s->setting_key, 'value' => $s->setting_value, 'group' => $s->setting_group])
+                ->all();
+        }
+
+        if (self::mode() !== 'laravel') {
+            return [];
+        }
+
+        $query = self::visibleQuery();
+        if (self::hasTenantColumn()) {
+            $query->orderByRaw('tenant_id is null desc');
+        }
+
+        $rows = $query
+            ->orderBy('id')
+            ->get(['id', 'key', 'value', 'group'])
+            ->map(fn ($s) => ['id' => $s->id, 'key' => $s->key, 'value' => $s->value, 'group' => $s->group]);
+
+        // Keep the last row per key: tenant-specific rows are listed after the
+        // shared platform defaults and therefore win.
+        $effective = [];
+        foreach ($rows as $row) {
+            $effective[$row['key']] = $row;
+        }
+
+        return array_values($effective);
     }
 
     /**
@@ -93,7 +120,14 @@ class SettingsStore
         if (self::mode() !== 'laravel' || ! Schema::hasColumn('settings', 'is_public')) {
             $public = [];
         } else {
-            $public = DB::table('settings')->where('is_public', true)->get(['key', 'value'])
+            $query = self::visibleQuery()->where('is_public', true);
+            if (self::hasTenantColumn()) {
+                $query->orderByRaw('tenant_id is null desc');
+            }
+
+            $public = $query
+                ->orderBy('id')
+                ->get(['key', 'value'])
                 ->mapWithKeys(fn ($s) => [$s->key => $s->value])->all();
         }
 
@@ -114,24 +148,33 @@ class SettingsStore
     }
 
     /**
-     * Keys that are safe to expose to unauthenticated/public clients
-     * (mobile app reads them via GET /v1/settings/public after login anyway;
-     * the list only contains non-sensitive display/POS flags).
+     * Keys that are safe to expose to public/client clients and may be written
+     * from the mobile/desktop POS without the settings management permission.
      */
-    private static function isClientFacingKey(string $key): bool
+    public static function isClientFacingKey(string $key): bool
     {
         return (bool) preg_match('/^(printer|store|receipt|pos|product\.pos)\./', $key);
     }
 
     /**
      * Update-or-insert a single key without ever touching a missing column.
+     * Tenant users always write their own row, never the shared default.
      */
     public static function set(string $key, $value, string $group = 'general'): bool
     {
         $value = is_array($value) || is_object($value) ? json_encode($value) : (string) ($value ?? '');
 
         if (self::mode() === 'laravel') {
-            $exists = DB::table('settings')->where('key', $key)->exists();
+            $hasTenant = self::hasTenantColumn();
+            $tenantId = $hasTenant ? TenantContext::id() : null;
+
+            $query = DB::table('settings')->where('key', $key);
+            if ($hasTenant) {
+                $tenantId === null
+                    ? $query->whereNull('tenant_id')
+                    : $query->where('tenant_id', $tenantId);
+            }
+
             $row = ['value' => $value, 'group' => $group];
             if (Schema::hasColumn('settings', 'updated_at')) {
                 $row['updated_at'] = now();
@@ -141,10 +184,14 @@ class SettingsStore
             if (Schema::hasColumn('settings', 'is_public') && self::isClientFacingKey($key)) {
                 $row['is_public'] = true;
             }
-            if ($exists) {
-                DB::table('settings')->where('key', $key)->update($row);
+
+            if ($query->exists()) {
+                $query->update($row);
             } else {
                 $row['key'] = $key;
+                if ($hasTenant) {
+                    $row['tenant_id'] = $tenantId;
+                }
                 if (Schema::hasColumn('settings', 'created_at')) {
                     $row['created_at'] = now();
                 }
@@ -186,5 +233,32 @@ class SettingsStore
             $page,
             ['path' => request()->url(), 'query' => request()->query()]
         );
+    }
+
+    private static function hasTenantColumn(): bool
+    {
+        return self::mode() === 'laravel' && Schema::hasColumn('settings', 'tenant_id');
+    }
+
+    /**
+     * Query restricted to the current tenant plus shared platform defaults.
+     */
+    private static function visibleQuery()
+    {
+        $query = DB::table('settings');
+
+        if (! self::hasTenantColumn()) {
+            return $query;
+        }
+
+        $tenantId = TenantContext::id();
+
+        if ($tenantId === null) {
+            return $query->whereNull('tenant_id');
+        }
+
+        return $query->where(function ($builder) use ($tenantId) {
+            $builder->where('tenant_id', $tenantId)->orWhereNull('tenant_id');
+        });
     }
 }
