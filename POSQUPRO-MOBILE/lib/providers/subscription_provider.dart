@@ -92,12 +92,27 @@ class SubscriptionProvider extends ChangeNotifier {
 
     _isCheckingOut = false;
 
-    if (res['success'] == true && res['data'] is Map) {
-      final data = Map<String, dynamic>.from(res['data'] as Map);
-      final url = data['payment_url']?.toString();
+    // API return: {message, invoice, payment_url} - langsung pakai payment_url dr root
+    final url = res['payment_url']?.toString();
+    if (url != null && url.isNotEmpty) {
       notifyListeners();
       return url;
     }
+
+    // Fallup: cek fields lain kalau ada
+    if (res['data'] is Map) {
+      final data = Map<String, dynamic>.from(res['data'] as Map);
+      final url2 = data['payment_url']?.toString();
+      if (url2 != null && url2.isNotEmpty) {
+        notifyListeners();
+        return url2;
+      }
+    }
+
+    // Error fallback
+    _error = res['message'] ?? 'Gagal membuat checkout iPaymu';
+    notifyListeners();
+    return null;
 
     _error = res['message']?.toString() ?? 'Gagal membuat pembayaran';
     notifyListeners();
