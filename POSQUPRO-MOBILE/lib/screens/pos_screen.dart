@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/api_service.dart';
@@ -25,6 +27,7 @@ class PosScreen extends StatefulWidget {
 
 class _PosScreenState extends State<PosScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
   int? _selectedCategoryId;
   bool _restoredPark = false;
   int? _restoredCustomerId;
@@ -52,19 +55,27 @@ class _PosScreenState extends State<PosScreen> {
     final products = context.read<ProductProvider>();
     final cart = context.read<CartProvider>();
     cart.clear();
-    var isFirst = true;
-    for (final raw in items) {
-      if (raw is! Map) continue;
+
+    final rows = items.whereType<Map>().toList();
+    // Ambil semua produk sekaligus, bukan satu per satu, agar keranjang
+    // tertahan pulih dalam satu putaran jaringan.
+    final api = ApiService();
+    final resolved = await Future.wait(rows.map((raw) async {
       final productId = raw['product_id'];
-      Product? product;
       try {
-        final api = ApiService();
         final pres = await api.get('/v1/products/$productId');
         if (pres['success'] == true && pres['data'] is Map) {
-          product = Product.fromJson(ApiService.unwrapResource(pres));
+          return Product.fromJson(ApiService.unwrapResource(pres));
         }
       } catch (_) {}
-      product ??= products.products.where((p) => p.id == productId).firstOrNull;
+      return products.products.where((p) => p.id == productId).firstOrNull;
+    }));
+
+    if (!mounted) return;
+    var isFirst = true;
+    for (var index = 0; index < rows.length; index++) {
+      final raw = rows[index];
+      final product = resolved[index];
       if (product == null) continue;
       cart.addItem(product);
       final qty = (raw['quantity'] as num?)?.toInt() ?? 1;
@@ -98,6 +109,7 @@ class _PosScreenState extends State<PosScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -143,8 +155,12 @@ class _PosScreenState extends State<PosScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (v) {
-                products.search(v);
                 setState(() {});
+                // Tunda penyaringan sebentar: mengetik cepat tidak perlu
+                // memfilter ribuan produk pada setiap karakter.
+                _searchDebounce?.cancel();
+                _searchDebounce =
+                    Timer(const Duration(milliseconds: 250), () => products.search(v));
               },
               onSubmitted: _submitSearch,
               textInputAction: TextInputAction.search,
@@ -339,7 +355,7 @@ class _PosScreenState extends State<PosScreen> {
   }
 
   void _reloadProducts() {
-    context.read<ProductProvider>().loadAllProductsForPos();
+    context.read<ProductProvider>().loadAllProductsForPos(force: true);
     context.read<ProductProvider>().loadCategories();
   }
 
@@ -717,7 +733,8 @@ class _CartEditorSheetState extends State<_CartEditorSheet> {
       });
       if (!mounted) return;
       if (res['success'] == true) {
-        context.read<ProductProvider>().loadAllProductsForPos();
+        // Paksa muat ulang agar harga baru langsung dipakai di keranjang.
+        context.read<ProductProvider>().loadAllProductsForPos(force: true);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Harga produk diupdate'), backgroundColor: AppColors.success),
@@ -958,6 +975,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   final _noteController = TextEditingController();
   final _paidController = TextEditingController();
   double _paid = 0;
+  bool _processing = false;
 
   @override
   void initState() {
@@ -1106,9 +1124,18 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
                   boxShadow: AppShadows.soft,
                 ),
                 child: ElevatedButton.icon(
-                  onPressed: () => _processPayment(context),
-                  icon: const Icon(Icons.check_circle_rounded, size: 20),
-                  label: Text('Bayar ${formatCurrency(widget.cart.total)}'),
+                  onPressed: _processing ? null : () => _processPayment(context),
+                  icon: _processing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.check_circle_rounded, size: 20),
+                  label: Text(_processing
+                      ? 'Memproses...'
+                      : 'Bayar ${formatCurrency(widget.cart.total)}'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
@@ -1173,6 +1200,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
   }
 
   Future<void> _processPayment(BuildContext context) async {
+    // Tekan ganda tidak boleh membuat dua transaksi.
+    if (_processing) return;
+
     final cart = context.read<CartProvider>();
     final txProvider = context.read<TransactionProvider>();
     final products = context.read<ProductProvider>();
@@ -1207,6 +1237,14 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final dialogContext = navigator.context;
+    final soldItems = cart.items
+        .map((item) => <String, dynamic>{
+              'product_id': item.product.id,
+              'quantity': item.quantity,
+            })
+        .toList();
+
+    setState(() => _processing = true);
 
     final tx = await txProvider.createTransaction(
       type: 'sell',
@@ -1226,6 +1264,7 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     if (tx == null) {
       // Biarkan sheet tetap terbuka agar kasir bisa memperbaiki pembayaran
       // atau mencoba lagi tanpa kehilangan keranjang.
+      if (mounted) setState(() => _processing = false);
       messenger.showSnackBar(
         SnackBar(
           content: Text(txProvider.error ?? 'Gagal memproses transaksi. Periksa koneksi server.'),
@@ -1240,7 +1279,9 @@ class _CheckoutSheetState extends State<_CheckoutSheet> {
     // Snapshot struk sebelum keranjang dikosongkan (auto-print).
     final receiptText = _buildReceiptText(tx, change: change);
     cart.clear();
-    products.loadAllProductsForPos();
+    // Cukup kurangi stok lokal; katalog penuh tidak perlu diunduh ulang.
+    products.applyStockUpdate(soldItems);
+    if (mounted) setState(() => _processing = false);
     navigator.pop();
     messenger.showSnackBar(
       SnackBar(

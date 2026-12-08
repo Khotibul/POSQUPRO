@@ -26,11 +26,14 @@ class _SaasDashboardScreenState extends State<SaasDashboardScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/saas/dashboard');
       if (res['success'] == true && res['data'] is Map) {
         final data = Map<String, dynamic>.from(res['data']);
+        if (!mounted) return;
         setState(() {
           _stats = Map<String, dynamic>.from(data['stats'] ?? {});
           _recentTenants = (data['recent_tenants'] as List?) ?? [];

@@ -29,6 +29,41 @@ class Product {
 
   bool get isLowStock => stock <= minStock;
 
+  /// Indeks pencarian dihitung sekali per produk. Tanpa ini, setiap ketikan di
+  /// kasir memanggil `toLowerCase()` untuk ribuan produk di UI thread.
+  late final String _searchIndex =
+      '$name|${sku ?? ''}|${barcode ?? ''}'.toLowerCase();
+
+  bool matchesQuery(String lowerQuery) => _searchIndex.contains(lowerQuery);
+
+  Product copyWith({int? stock}) {
+    return Product(
+      id: id,
+      name: name,
+      sku: sku,
+      barcode: barcode,
+      type: type,
+      categoryId: categoryId,
+      categoryName: categoryName,
+      unitQuantityId: unitQuantityId,
+      unitName: unitName,
+      taxId: taxId,
+      taxName: taxName,
+      supplierId: supplierId,
+      supplierName: supplierName,
+      costPrice: costPrice,
+      sellingPrice: sellingPrice,
+      wholesalePrice: wholesalePrice,
+      minWholesale: minWholesale,
+      stock: stock ?? this.stock,
+      minStock: minStock,
+      image: image,
+      photo: photo,
+      description: description,
+      isActive: isActive,
+    );
+  }
+
   static String? _nonEmpty(dynamic value) {
     if (value == null) return null;
     final s = value.toString().trim();

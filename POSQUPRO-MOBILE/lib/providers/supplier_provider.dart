@@ -13,6 +13,7 @@ class SupplierProvider extends ChangeNotifier {
   int _currentPage = 1;
   String _searchQuery = '';
   String? _error;
+  bool _refreshQueued = false;
 
   List<Supplier> get suppliers => _suppliers;
   bool get isLoading => _isLoading;
@@ -21,6 +22,10 @@ class SupplierProvider extends ChangeNotifier {
 
   Future<void> loadSuppliers({bool refresh = false}) async {
     if (refresh) {
+      if (_isLoading) {
+        _refreshQueued = true;
+        return;
+      }
       _currentPage = 1;
       _hasMore = true;
       _suppliers = [];
@@ -60,6 +65,11 @@ class SupplierProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    if (_refreshQueued) {
+      _refreshQueued = false;
+      await loadSuppliers(refresh: true);
+    }
   }
 
   Future<Supplier?> createSupplier(Map<String, dynamic> data) async {

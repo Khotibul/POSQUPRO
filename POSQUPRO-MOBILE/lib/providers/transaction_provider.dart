@@ -9,6 +9,11 @@ class TransactionProvider extends ChangeNotifier {
 
   List<Transaction> _transactions = [];
   bool _isLoading = false;
+
+  /// Dipisah dari [_isLoading] agar status muat daftar tidak ikut berubah saat
+  /// transaksi sedang disimpan (dan sebaliknya).
+  bool _isSaving = false;
+  bool _refreshQueued = false;
   bool _hasMore = true;
   int _currentPage = 1;
   String _searchQuery = '';
@@ -16,11 +21,16 @@ class TransactionProvider extends ChangeNotifier {
 
   List<Transaction> get transactions => _transactions;
   bool get isLoading => _isLoading;
+  bool get isSaving => _isSaving;
   bool get hasMore => _hasMore;
   String? get error => _error;
 
   Future<void> loadTransactions({bool refresh = false}) async {
     if (refresh) {
+      if (_isLoading) {
+        _refreshQueued = true;
+        return;
+      }
       _currentPage = 1;
       _hasMore = true;
       _transactions = [];
@@ -62,6 +72,11 @@ class TransactionProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    if (_refreshQueued) {
+      _refreshQueued = false;
+      await loadTransactions(refresh: true);
+    }
   }
 
   Future<Transaction?> createTransaction({
@@ -73,7 +88,10 @@ class TransactionProvider extends ChangeNotifier {
     String? notes,
     Map<String, dynamic>? payment,
   }) async {
-    _isLoading = true;
+    // Cegah transaksi ganda bila tombol bayar tertekan lebih dari sekali.
+    if (_isSaving) return null;
+
+    _isSaving = true;
     _error = null;
     notifyListeners();
 
@@ -93,18 +111,18 @@ class TransactionProvider extends ChangeNotifier {
       if (res['success'] == true) {
         final transaction = Transaction.fromJson(ApiService.unwrapResource(res));
         _transactions.insert(0, transaction);
-        _isLoading = false;
+        _isSaving = false;
         notifyListeners();
         return transaction;
       }
 
       _error = res['message'] ?? 'Gagal membuat transaksi';
-      _isLoading = false;
+      _isSaving = false;
       notifyListeners();
       return null;
     } catch (e) {
       _error = 'Gagal membuat transaksi';
-      _isLoading = false;
+      _isSaving = false;
       notifyListeners();
       return null;
     }

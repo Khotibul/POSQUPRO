@@ -12,6 +12,7 @@ class InvoicesScreen extends StatefulWidget {
 class _InvoicesScreenState extends State<InvoicesScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
   List _tenants = [];
   List _plans = [];
@@ -34,6 +35,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         _api.get('/v1/tenants', queryParams: {'per_page': '100'}),
         _api.get('/v1/plans'),
       ]);
+      if (!mounted) return;
       setState(() {
         _tenants = _extract(results[0]);
         _plans = results[1]['success'] == true && results[1]['data'] is List
@@ -55,6 +57,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       _hasMore = true;
     }
     if (!_hasMore && !refresh) return;
+    if (_loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/invoices', queryParams: {
@@ -64,6 +67,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       if (res['success'] == true) {
         final data = res['data'];
         final list = data is List ? data : (data?['data'] ?? []);
+        if (!mounted) return;
         setState(() {
           if (refresh) {
             _items = list;
@@ -112,6 +116,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _create() async {
+    if (_saving) return;
     if (_tenants.isEmpty || _plans.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Data tenant/paket belum dimuat'), backgroundColor: AppColors.danger),
@@ -189,6 +194,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     }
 
     try {
+      _saving = true;
       final res = await _api.post('/v1/invoices', body: {
         'tenant_id': tenantId,
         'plan_id': planId,
@@ -213,10 +219,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _markPaid(Map i) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -229,6 +238,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       final res = await _api.post('/v1/invoices/${i['id']}/pay');
       if (!mounted) return;
@@ -246,10 +256,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map i) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -262,6 +275,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       await _api.delete('/v1/invoices/${i['id']}');
       _load(refresh: true);
@@ -269,6 +283,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

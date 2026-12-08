@@ -12,6 +12,7 @@ class StockCountsScreen extends StatefulWidget {
 class _StockCountsScreenState extends State<StockCountsScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
 
   @override
@@ -21,9 +22,12 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/stock-counts');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       });
@@ -55,6 +59,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       };
 
   Future<void> _create() async {
+    if (_saving) return;
     bool isBlind = false;
     final notes = TextEditingController();
 
@@ -86,6 +91,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     if (ok != true || !mounted) return;
 
     try {
+      _saving = true;
       final res = await _api.post('/v1/stock-counts', body: {
         'is_blind': isBlind,
         if (notes.text.isNotEmpty) 'notes': notes.text.trim(),
@@ -105,10 +111,14 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _start(Map sc) async {
+    if (_saving) return;
+    _saving = true;
     try {
       final res = await _api.post('/v1/stock-counts/${sc['id']}/start');
       if (!mounted) return;
@@ -126,10 +136,22 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _record(Map sc) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _recordUnsafe(sc);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _recordUnsafe(Map sc) async {
     final detailRes = await _api.get('/v1/stock-counts/${sc['id']}');
     if (!mounted) return;
     if (detailRes['success'] != true) {
@@ -230,6 +252,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   }
 
   Future<void> _action(Map sc, String action, String label) async {
+    if (_saving) return;
+    _saving = true;
     try {
       final res = await _api.post('/v1/stock-counts/${sc['id']}/$action');
       if (!mounted) return;
@@ -247,6 +271,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

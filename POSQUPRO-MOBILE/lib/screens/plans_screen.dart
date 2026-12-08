@@ -28,6 +28,7 @@ class _PlansScreenState extends State<PlansScreen> {
 
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
 
   @override
@@ -37,9 +38,12 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/plans');
+      if (!mounted) return;
       setState(() {
         _items = res['success'] == true && res['data'] is List ? res['data'] : [];
       });
@@ -52,6 +56,7 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _showForm({Map? existing}) async {
+    if (_saving) return;
     final name = TextEditingController(text: existing?['name']?.toString() ?? '');
     final description = TextEditingController(text: existing?['description']?.toString() ?? '');
     final price = TextEditingController(text: existing?['price']?.toString() ?? '');
@@ -214,6 +219,7 @@ class _PlansScreenState extends State<PlansScreen> {
     };
 
     try {
+      _saving = true;
       final res = isEdit
           ? await _api.put('/v1/plans/${existing['id']}', body: body)
           : await _api.post('/v1/plans', body: body);
@@ -235,10 +241,13 @@ class _PlansScreenState extends State<PlansScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map p) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -251,6 +260,7 @@ class _PlansScreenState extends State<PlansScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       final res = await _api.delete('/v1/plans/${p['id']}');
       if (!mounted) return;
@@ -268,6 +278,8 @@ class _PlansScreenState extends State<PlansScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

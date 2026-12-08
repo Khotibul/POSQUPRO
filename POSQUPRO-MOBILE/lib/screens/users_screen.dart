@@ -12,6 +12,7 @@ class UsersScreen extends StatefulWidget {
 class _UsersScreenState extends State<UsersScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
 
   // Role tenant. Super Admin dikelola di website dan tidak dapat dibuat dari
@@ -31,9 +32,12 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/users');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       });
@@ -56,6 +60,7 @@ class _UsersScreenState extends State<UsersScreen> {
   }
 
   Future<void> _showForm({Map? existing}) async {
+    if (_saving) return;
     final name = TextEditingController(text: existing?['name']?.toString() ?? '');
     final email = TextEditingController(text: existing?['email']?.toString() ?? '');
     final phone = TextEditingController(text: existing?['phone']?.toString() ?? '');
@@ -132,6 +137,7 @@ class _UsersScreenState extends State<UsersScreen> {
     if (password.text.isNotEmpty) body['password'] = password.text;
 
     try {
+      _saving = true;
       final res = isEdit
           ? await _api.put('/v1/users/${existing['id']}', body: body)
           : await _api.post('/v1/users', body: body);
@@ -153,10 +159,13 @@ class _UsersScreenState extends State<UsersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map u) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -169,6 +178,7 @@ class _UsersScreenState extends State<UsersScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       final res = await _api.delete('/v1/users/${u['id']}');
       if (!mounted) return;
@@ -183,6 +193,8 @@ class _UsersScreenState extends State<UsersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

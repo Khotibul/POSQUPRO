@@ -20,16 +20,19 @@ class _InventoryHistoryScreenState extends State<InventoryHistoryScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/inventory-histories');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']['data'] ?? []);
       });
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   @override

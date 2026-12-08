@@ -12,6 +12,7 @@ class ParkedScreen extends StatefulWidget {
 class _ParkedScreenState extends State<ParkedScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
 
   @override
@@ -21,16 +22,19 @@ class _ParkedScreenState extends State<ParkedScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/parked-transactions');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']['data'] ?? []);
       });
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _resume(dynamic item) async {
@@ -55,11 +59,22 @@ class _ParkedScreenState extends State<ParkedScreen> {
   }
 
   Future<void> _delete(dynamic item) async {
+    if (_saving) return;
+    _saving = true;
     try {
-      await _api.delete('/v1/parked-transactions/${item['id']}');
-      _load();
+      final res = await _api.delete('/v1/parked-transactions/${item['id']}');
+      if (!mounted) return;
+      if (res['success'] == true) {
+        _load();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res['message'] ?? 'Gagal menghapus'), backgroundColor: AppColors.danger),
+        );
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      _saving = false;
     }
   }
 

@@ -13,6 +13,12 @@ class CustomerProvider extends ChangeNotifier {
   int _currentPage = 1;
   String _searchQuery = '';
   String? _error;
+  bool _refreshQueued = false;
+  DateTime? _allLoadedAt;
+
+  /// Daftar pelanggan lengkap dipakai ulang sebentar agar membuka kasir tidak
+  /// selalu menarik seluruh halaman pelanggan.
+  static const Duration _allTtl = Duration(minutes: 5);
 
   List<Customer> get customers => _customers;
   bool get isLoading => _isLoading;
@@ -23,6 +29,14 @@ class CustomerProvider extends ChangeNotifier {
   /// pada 15 pelanggan pertama.
   Future<void> loadAllCustomers() async {
     if (_isLoading) return;
+
+    final loadedAt = _allLoadedAt;
+    if (loadedAt != null &&
+        _customers.isNotEmpty &&
+        DateTime.now().difference(loadedAt) < _allTtl) {
+      return;
+    }
+
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -53,7 +67,8 @@ class CustomerProvider extends ChangeNotifier {
       if (all.isNotEmpty || _error == null) {
         _customers = all;
         _hasMore = false;
-        _currentPage = page;
+        _currentPage = lastPage + 1;
+        _allLoadedAt = all.isEmpty ? null : DateTime.now();
       }
     } catch (e) {
       _error = 'Gagal memuat pelanggan';
@@ -65,6 +80,12 @@ class CustomerProvider extends ChangeNotifier {
 
   Future<void> loadCustomers({bool refresh = false}) async {
     if (refresh) {
+      // Antrekan bila request sebelumnya belum selesai, agar pencarian
+      // terakhir tidak hilang dan daftar tidak berakhir kosong.
+      if (_isLoading) {
+        _refreshQueued = true;
+        return;
+      }
       _currentPage = 1;
       _hasMore = true;
       _customers = [];
@@ -90,6 +111,8 @@ class CustomerProvider extends ChangeNotifier {
         );
         if (refresh) {
           _customers = parsed.data;
+          // Daftar halaman menggantikan daftar lengkap di memori.
+          _allLoadedAt = null;
         } else {
           _customers.addAll(parsed.data);
         }
@@ -104,6 +127,11 @@ class CustomerProvider extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    if (_refreshQueued) {
+      _refreshQueued = false;
+      await loadCustomers(refresh: true);
+    }
   }
 
   Future<Customer?> createCustomer(Map<String, dynamic> data) async {

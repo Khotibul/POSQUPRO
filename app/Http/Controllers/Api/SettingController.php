@@ -46,34 +46,90 @@ class SettingController extends Controller
      * Simpan preferensi client (printer/struk/POS) dari aplikasi mobile atau
      * desktop. Endpoint ini tidak membutuhkan permission settings.manage agar
      * kasir tetap bisa menyimpan pengaturan printer miliknya sendiri.
+     *
+     * Mendukung dua bentuk payload:
+     * - `{key, value, type?}` untuk satu key (klien lama).
+     * - `{settings: [{key, value, type?}, ...]}` untuk banyak key sekaligus,
+     *   sehingga profil printer (12 key) cukup satu request.
      */
     public function updateClient(Request $request)
     {
-        $data = $request->validate([
-            'key' => ['required', 'string'],
-            'value' => ['nullable'],
-            'type' => ['sometimes', 'in:string,json,boolean,integer,decimal'],
+        $isBatch = $request->has('settings');
+
+        if ($isBatch) {
+            $data = $request->validate([
+                'settings' => ['required', 'array', 'min:1', 'max:100'],
+                'settings.*.key' => ['required', 'string'],
+                'settings.*.value' => ['nullable'],
+                'settings.*.type' => ['sometimes', 'in:string,json,boolean,integer,decimal'],
+            ]);
+            $items = $data['settings'];
+        } else {
+            $data = $request->validate([
+                'key' => ['required', 'string'],
+                'value' => ['nullable'],
+                'type' => ['sometimes', 'in:string,json,boolean,integer,decimal'],
+            ]);
+            $items = [[
+                'key' => $data['key'],
+                'value' => $data['value'] ?? '',
+                'type' => $data['type'] ?? 'string',
+            ]];
+        }
+
+        $canManageSettings = $request->user()?->can('settings.manage') ?? false;
+
+        // Validasi seluruh batch sebelum menulis apa pun: request ditolak utuh
+        // kalau ada satu key terlarang, bukan setengah tersimpan.
+        $normalized = [];
+        foreach ($items as $item) {
+            $key = trim((string) $item['key']);
+            if (! SettingsStore::isClientFacingKey($key)) {
+                return response()->json([
+                    'message' => 'Key pengaturan tidak diizinkan.',
+                    'key' => $key,
+                ], 422);
+            }
+
+            // Nama/alamat toko hanya boleh diubah pengelola pengaturan.
+            if (str_starts_with($key, 'store.') && ! $canManageSettings) {
+                return response()->json([
+                    'message' => 'Tidak memiliki akses mengubah pengaturan toko.',
+                    'key' => $key,
+                ], 403);
+            }
+
+            // Key ganda: nilai terakhir menang, sama seperti request berurutan.
+            $normalized[$key] = [
+                'value' => $item['value'] ?? '',
+                'type' => $item['type'] ?? 'string',
+            ];
+        }
+
+        DB::transaction(function () use ($normalized) {
+            foreach ($normalized as $key => $item) {
+                $this->service->set(
+                    $key,
+                    $item['value'],
+                    $item['type'],
+                    explode('.', $key)[0],
+                );
+            }
+        });
+
+        $saved = array_map(fn (array $item) => $item['value'], $normalized);
+
+        if (! $isBatch) {
+            $key = array_key_first($saved);
+
+            return response()->json(['success' => true, 'key' => $key, 'value' => $saved[$key]]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'count' => count($saved),
+            'settings' => $saved,
         ]);
-
-        $key = trim($data['key']);
-        if (! SettingsStore::isClientFacingKey($key)) {
-            return response()->json(['message' => 'Key pengaturan tidak diizinkan.'], 422);
-        }
-
-        // Nama/alamat toko hanya boleh diubah pengelola pengaturan.
-        if (str_starts_with($key, 'store.') && ! $request->user()?->can('settings.manage')) {
-            return response()->json(['message' => 'Tidak memiliki akses mengubah pengaturan toko.'], 403);
-        }
-
-        $value = $data['value'] ?? '';
-        $this->service->set(
-            $key,
-            $value,
-            $data['type'] ?? 'string',
-            explode('.', $key)[0],
-        );
-
-        return response()->json(['key' => $key, 'value' => $value]);
     }
 
     public function store(Request $request)

@@ -76,18 +76,26 @@ class _HomeScreenState extends State<HomeScreen> {
       // Muat pengaturan toko (nama/telepon/alamat) sekali saat masuk home.
       context.read<SettingsProvider>().loadPublicSettings();
       context.read<SubscriptionProvider>().load();
-      await context.read<LocalDatabaseProvider>().initFromSaved();
+      final db = context.read<LocalDatabaseProvider>();
+      await db.initFromSaved();
       if (!mounted) return;
-      context.read<LocalDatabaseProvider>().loadAll();
-      context.read<TransactionProvider>().loadTransactions(refresh: true);
+      // Dashboard dan daftar transaksi tidak saling bergantung: muat bersamaan
+      // agar home tampil satu putaran jaringan lebih cepat.
+      await Future.wait([
+        db.loadAll(),
+        context.read<TransactionProvider>().loadTransactions(refresh: true),
+      ]);
     });
   }
 
   Future<void> _refresh() async {
     if (!mounted) return;
-    await context.read<LocalDatabaseProvider>().loadAll();
-    if (!mounted) return;
-    await context.read<TransactionProvider>().loadTransactions(refresh: true);
+    final db = context.read<LocalDatabaseProvider>();
+    final transactions = context.read<TransactionProvider>();
+    await Future.wait([
+      db.loadAll(),
+      transactions.loadTransactions(refresh: true),
+    ]);
   }
 
   void _openAction(BuildContext context, _Action action) {

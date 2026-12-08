@@ -99,6 +99,108 @@ class TenantSettingsTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_client_settings_can_be_saved_in_one_batch_request(): void
+    {
+        [, $owner] = $this->tenantWithOwner('Tenant Batch', 'owner.batch@test.local');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/settings/client', [
+                'settings' => [
+                    ['key' => 'printer.name', 'value' => 'Printer Batch'],
+                    ['key' => 'printer.paper.width', 'value' => '80'],
+                    ['key' => 'receipt.footer', 'value' => 'Terima kasih'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true, 'count' => 3]);
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/settings/public')
+            ->assertOk()
+            ->assertJsonFragment([
+                'printer.name' => 'Printer Batch',
+                'printer.paper.width' => '80',
+                'receipt.footer' => 'Terima kasih',
+            ]);
+    }
+
+    public function test_batch_with_a_forbidden_key_saves_nothing(): void
+    {
+        [, $owner] = $this->tenantWithOwner('Tenant Batch Tolak', 'owner.batch.reject@test.local');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/settings/client', [
+                'settings' => [
+                    ['key' => 'printer.name', 'value' => 'Setengah Tersimpan'],
+                    ['key' => 'app.secret', 'value' => 'x'],
+                ],
+            ])
+            ->assertStatus(422)
+            ->assertJsonFragment(['key' => 'app.secret']);
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson('/api/v1/settings/public')
+            ->assertOk()
+            ->assertJsonMissing(['printer.name' => 'Setengah Tersimpan']);
+    }
+
+    public function test_cashier_cannot_save_store_settings_in_a_batch(): void
+    {
+        [$tenant] = $this->tenantWithOwner('Tenant Kasir Batch', 'owner.kasir.batch@test.local');
+
+        $cashier = User::create([
+            'name' => 'Kasir Batch',
+            'email' => 'kasir.batch@test.local',
+            'password' => 'password123',
+            'tenant_id' => $tenant->id,
+            'role' => 'CASHIER',
+            'active' => 1,
+        ]);
+        $cashier->assignRole('Cashier');
+
+        $this->actingAs($cashier, 'sanctum')
+            ->postJson('/api/v1/settings/client', [
+                'settings' => [
+                    ['key' => 'printer.name', 'value' => 'Printer Kasir'],
+                    ['key' => 'store.name', 'value' => 'Toko Kasir'],
+                ],
+            ])
+            ->assertStatus(403);
+
+        $this->actingAs($cashier, 'sanctum')
+            ->getJson('/api/v1/settings/public')
+            ->assertOk()
+            ->assertJsonMissing(['printer.name' => 'Printer Kasir']);
+    }
+
+    public function test_batch_payload_requires_at_least_one_setting(): void
+    {
+        [, $owner] = $this->tenantWithOwner('Tenant Batch Kosong', 'owner.batch.empty@test.local');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/settings/client', ['settings' => []])
+            ->assertStatus(422);
+    }
+
+    public function test_duplicate_keys_in_a_batch_keep_the_last_value(): void
+    {
+        [, $owner] = $this->tenantWithOwner('Tenant Batch Duplikat', 'owner.batch.duplicate@test.local');
+
+        $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/settings/client', [
+                'settings' => [
+                    ['key' => 'printer.name', 'value' => 'Lama'],
+                    ['key' => 'printer.name', 'value' => 'Baru'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJson([
+                'success' => true,
+                'count' => 1,
+                'settings' => ['printer.name' => 'Baru'],
+            ]);
+    }
+
     public function test_activity_logs_and_register_sessions_are_tenant_scoped(): void
     {
         [$tenantA, $ownerA] = $this->tenantWithOwner('Tenant Log A', 'owner.log.a@test.local');

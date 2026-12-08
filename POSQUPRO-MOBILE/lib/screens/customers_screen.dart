@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
@@ -13,6 +15,7 @@ class CustomersScreen extends StatefulWidget {
 
 class _CustomersScreenState extends State<CustomersScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -24,6 +27,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -48,7 +52,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             color: Colors.white,
             child: TextField(
               controller: _searchController,
-              onChanged: (v) => provider.search(v),
+              onChanged: (v) {
+                _searchDebounce?.cancel();
+                _searchDebounce =
+                    Timer(const Duration(milliseconds: 300), () => provider.search(v));
+              },
               decoration: InputDecoration(
                 hintText: 'Cari pelanggan...',
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),

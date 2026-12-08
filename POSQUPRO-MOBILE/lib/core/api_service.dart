@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Decode JSON di isolate terpisah untuk payload besar (mis. katalog produk)
+/// agar frame UI kasir tidak tersendat.
+dynamic _decodeJson(String source) => jsonDecode(source);
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -13,6 +17,7 @@ class ApiService {
 
   static const Duration _timeout = Duration(seconds: 20);
   static const Duration _uploadTimeout = Duration(seconds: 60);
+  static const int _isolateDecodeThreshold = 100 * 1024;
 
   String? _token;
   bool _tokenLoaded = false;
@@ -86,20 +91,26 @@ class ApiService {
       attempts--;
       try {
         final response = await request().timeout(timeout);
-        return _handleResponse(response);
+        return await _handleResponse(response);
       } on TimeoutException {
-        lastError = 'timeout';
+        // Timeout tidak diulang: menunggu dua kali lipat hanya membuat kasir
+        // menunggu lebih lama pada jaringan yang memang lambat.
+        return {
+          'success': false,
+          'message': 'Koneksi timeout. Periksa jaringan internet Anda.',
+        };
+      } on SocketException {
+        // Koneksi putus sesaat (perpindahan sinyal) sering pulih jika dicoba
+        // sekali lagi. Hanya request idempoten (GET) yang mengaktifkan retry.
+        lastError = 'socket';
         if (attempts == 0) {
           return {
             'success': false,
-            'message': 'Koneksi timeout. Periksa jaringan internet Anda.',
+            'message':
+                'Tidak ada koneksi internet atau server tidak terjangkau.',
           };
         }
-      } on SocketException {
-        return {
-          'success': false,
-          'message': 'Tidak ada koneksi internet atau server tidak terjangkau.',
-        };
+        await Future.delayed(const Duration(milliseconds: 250));
       } on http.ClientException {
         lastError = 'client';
         if (attempts == 0) {
@@ -237,12 +248,17 @@ class ApiService {
     return Map<String, dynamic>.from(data);
   }
 
-  Map<String, dynamic> _handleResponse(http.Response response) {
+  Future<Map<String, dynamic>> _handleResponse(http.Response response) async {
     dynamic body;
+    final text = response.body;
     try {
-      body = response.body.isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(response.body);
+      if (text.isEmpty) {
+        body = <String, dynamic>{};
+      } else if (text.length > _isolateDecodeThreshold) {
+        body = await compute(_decodeJson, text);
+      } else {
+        body = jsonDecode(text);
+      }
     } catch (_) {
       body = <String, dynamic>{};
     }

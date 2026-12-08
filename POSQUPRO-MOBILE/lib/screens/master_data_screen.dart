@@ -13,6 +13,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
   final _api = ApiService();
   late final TabController _tab = TabController(length: 3, vsync: this);
   bool _loading = false;
+  bool _saving = false;
   final Map<String, List> _data = {'cat': [], 'unit': [], 'tax': []};
 
   static const _paths = {
@@ -42,6 +43,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
   }
 
   Future<void> _loadAll() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (_loading) return;
     setState(() => _loading = true);
     await Future.wait([_load('cat'), _load('unit'), _load('tax')]);
     if (mounted) setState(() => _loading = false);
@@ -50,6 +53,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
   String _tabKey() => ['cat', 'unit', 'tax'][_tab.index];
 
   Future<void> _showForm({Map? existing}) async {
+    if (_saving) return;
     final k = _tabKey();
     final name = TextEditingController(text: existing?['name']?.toString() ?? '');
     final description = TextEditingController(text: existing?['description']?.toString() ?? '');
@@ -96,6 +100,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
     if (name.text.trim().isEmpty) return;
 
     try {
+      _saving = true;
       final path = _paths[k]!;
       final res = isEdit
           ? await _api.put('$path/${existing['id']}', body: body)
@@ -115,10 +120,13 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map item) async {
+    if (_saving) return;
     final k = _tabKey();
     final ok = await showDialog<bool>(
       context: context,
@@ -132,6 +140,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       await _api.delete('${_paths[k]}/${item['id']}');
       _load(k);
@@ -139,6 +148,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> with SingleTickerPr
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

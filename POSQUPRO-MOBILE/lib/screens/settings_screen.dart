@@ -414,11 +414,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (currentHeader.isEmpty || currentHeader == previousName) {
       data['receipt.header'] = newName;
     }
-    var success = true;
-    for (final entry in data.entries) {
-      final saved = await provider.saveSettingPair(entry.key, entry.value);
-      if (!saved) success = false;
-    }
+    final success = await provider.saveSettings(data);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -428,7 +424,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: success ? AppColors.success : AppColors.danger,
       ),
     );
-    if (success) await provider.loadPublicSettings(force: true);
+    // Nilai sudah diperbarui di penyimpanan lokal; tidak perlu menarik ulang
+    // seluruh pengaturan dari server setelah menyimpan.
   }
 }
 

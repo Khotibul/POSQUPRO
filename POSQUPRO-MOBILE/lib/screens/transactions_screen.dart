@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/theme.dart';
@@ -15,6 +17,7 @@ class TransactionsScreen extends StatefulWidget {
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
 
   static const _months = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -31,6 +34,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -55,8 +59,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (v) {
-                provider.search(v);
                 setState(() {}); // tampilkan/sembunyikan tombol hapus pencarian
+                _searchDebounce?.cancel();
+                _searchDebounce =
+                    Timer(const Duration(milliseconds: 300), () => provider.search(v));
               },
               decoration: InputDecoration(
                 hintText: 'Cari no. invoice atau pelanggan...',

@@ -110,8 +110,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
               to: _to != null ? _fmtDate(_to!) : null,
             ),
             reports.loadInventoryReport(),
+            txProvider.loadTransactions(refresh: true),
           ]);
-          await txProvider.loadTransactions(refresh: true);
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

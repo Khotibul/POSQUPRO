@@ -12,6 +12,7 @@ class PurchaseOrdersScreen extends StatefulWidget {
 class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
   List _suppliers = [];
   List _products = [];
@@ -24,9 +25,12 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/purchase-orders');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       });
@@ -44,6 +48,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
         _api.get('/v1/suppliers'),
         _api.get('/v1/products', queryParams: {'per_page': '100'}),
       ]);
+      if (!mounted) return;
       setState(() {
         _suppliers = _extract(results[0]);
         _products = _extract(results[1]);
@@ -75,6 +80,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
       };
 
   Future<void> _create() async {
+    if (_saving) return;
     if (_suppliers.isEmpty || _products.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Data supplier/produk belum dimuat'), backgroundColor: AppColors.danger),
@@ -192,6 +198,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
     }
 
     try {
+      _saving = true;
       final res = await _api.post('/v1/purchase-orders', body: {
         'supplier_id': supplierId,
         'items': validItems,
@@ -212,10 +219,22 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _receive(Map po) async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      await _receiveUnsafe(po);
+    } finally {
+      _saving = false;
+    }
+  }
+
+  Future<void> _receiveUnsafe(Map po) async {
     final detailRes = await _api.get('/v1/purchase-orders/${po['id']}');
     if (!mounted) return;
     if (detailRes['success'] != true) {
@@ -334,6 +353,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
   }
 
   Future<void> _delete(Map po) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -346,6 +366,7 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       await _api.delete('/v1/purchase-orders/${po['id']}');
       _load();
@@ -353,6 +374,8 @@ class _PurchaseOrdersScreenState extends State<PurchaseOrdersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

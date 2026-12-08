@@ -15,6 +15,7 @@ class SettingsProvider extends ChangeNotifier {
   Map<String, String> _publicSettings = {};
   bool _isLoading = false;
   bool _cacheLoaded = false;
+  Future<void>? _publicLoad;
   String? _error;
 
   List<Setting> get settings => _settings;
@@ -57,7 +58,19 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadPublicSettings({bool force = false}) async {
+  Future<void> loadPublicSettings({bool force = false}) {
+    // Beberapa layar memanggil ini hampir bersamaan saat dibuka. Bagikan satu
+    // request agar tidak terjadi tarikan berulang ke server.
+    final inFlight = _publicLoad;
+    if (inFlight != null) return inFlight;
+
+    final future = _loadPublicSettings(force: force)
+        .whenComplete(() => _publicLoad = null);
+    _publicLoad = future;
+    return future;
+  }
+
+  Future<void> _loadPublicSettings({required bool force}) async {
     await _restoreCache();
 
     // Sudah terisi dan tidak force → lewati request. Nilai berasal dari cache
@@ -81,31 +94,12 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> updateSetting(String key, String value) async {
-    _publicSettings[key] = value;
-    await _persistCache();
-    notifyListeners();
-
-    try {
-      final res = await _api.post(ApiConstants.settingsClient, body: {
-        'key': key,
-        'value': value,
-      });
-      if (res['success'] == true) {
-        return true;
-      }
-      _error = res['message'];
-    } catch (e) {
-      _error = 'Tersimpan di perangkat, gagal sinkron ke server';
-    }
-    notifyListeners();
-    // Nilai lokal sudah tersimpan; jangan buang perubahan pengguna.
-    return true;
+  Future<bool> updateSetting(String key, String value) {
+    return saveSettings({key: value});
   }
 
   Future<bool> updateSettingsGroup(
       String group, Map<String, String> data) async {
-    _publicSettings.addAll(data);
     if (group == 'store') {
       final map = {
         'store.name': 'store_name',
@@ -117,37 +111,38 @@ class SettingsProvider extends ChangeNotifier {
         if (data.containsKey(e.key)) _publicSettings[e.value] = data[e.key]!;
       }
     }
-    await _persistCache();
-    notifyListeners();
-
-    var synced = true;
-    for (final entry in data.entries) {
-      if (!await saveSettingPair(entry.key, entry.value)) synced = false;
-    }
-    return synced;
+    return saveSettings(data);
   }
 
-  Future<bool> saveSettingPair(String key, String value) async {
-    _publicSettings[key] = value;
+  Future<bool> saveSettingPair(String key, String value) {
+    return saveSettings({key: value});
+  }
+
+  /// Simpan beberapa key sekaligus: cache perangkat ditulis sekali dan server
+  /// menerima seluruh key dalam satu request. Menyimpan profil printer (12 key)
+  /// jadi satu putaran jaringan alih-alih dua belas.
+  Future<bool> saveSettings(Map<String, String> data) async {
+    if (data.isEmpty) return true;
+
+    _publicSettings.addAll(data);
+    _error = null;
     await _persistCache();
     notifyListeners();
 
     try {
       final res = await _api.post(ApiConstants.settingsClient, body: {
-        'key': key,
-        'value': value,
-        'type': 'string',
+        'settings': [
+          for (final entry in data.entries)
+            {'key': entry.key, 'value': entry.value, 'type': 'string'},
+        ],
       });
-      if (res['success'] == true) {
-        return true;
-      }
+      if (res['success'] == true) return true;
       _error = res['message'];
-    } catch (e) {
+    } catch (_) {
       _error = 'Tersimpan di perangkat, gagal sinkron ke server';
     }
     notifyListeners();
-    // Data lokal tetap tersimpan meskipun server sedang tidak terjangkau.
-    return true;
+    return false;
   }
 
   /// Reset state di memori saja. Cache per perangkat sengaja dipertahankan
@@ -156,6 +151,7 @@ class SettingsProvider extends ChangeNotifier {
     _publicSettings = {};
     _settings = [];
     _cacheLoaded = false;
+    _publicLoad = null;
     _error = null;
     notifyListeners();
   }
@@ -163,6 +159,7 @@ class SettingsProvider extends ChangeNotifier {
   /// Cache dipisah per tenant/user supaya akun berbeda di satu perangkat tidak
   /// saling menimpa pengaturan.
   Future<String> _cacheKey() async {
+    var key = '${_cachePrefix}g';
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(AppConstants.userKey);
@@ -170,13 +167,16 @@ class SettingsProvider extends ChangeNotifier {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
           final userId = decoded['id'];
-          if (userId != null) return '${_cachePrefix}u$userId';
           final tenantId = decoded['tenant_id'];
-          if (tenantId != null) return '${_cachePrefix}t$tenantId';
+          if (userId != null) {
+            key = '${_cachePrefix}u$userId';
+          } else if (tenantId != null) {
+            key = '${_cachePrefix}t$tenantId';
+          }
         }
       }
     } catch (_) {}
-    return '${_cachePrefix}g';
+    return key;
   }
 
   Future<void> _restoreCache() async {

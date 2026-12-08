@@ -108,11 +108,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
       'receipt.footer': _footerCtrl.text.trim(),
     };
 
-    var ok = true;
-    for (final e in data.entries) {
-      final saved = await provider.saveSettingPair(e.key, e.value);
-      if (!saved) ok = false;
-    }
+    final ok = await provider.saveSettings(data);
 
     if (!mounted) return;
     setState(() => _saving = false);

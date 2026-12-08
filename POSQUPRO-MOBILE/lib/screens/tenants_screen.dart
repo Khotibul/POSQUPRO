@@ -12,6 +12,7 @@ class TenantsScreen extends StatefulWidget {
 class _TenantsScreenState extends State<TenantsScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
   List _plans = [];
   String? _statusFilter;
@@ -31,12 +32,16 @@ class _TenantsScreenState extends State<TenantsScreen> {
     try {
       final res = await _api.get('/v1/plans');
       if (res['success'] == true && res['data'] is List) {
+        if (!mounted) return;
         setState(() => _plans = res['data']);
       }
     } catch (_) {}
   }
 
   Future<void> _load({bool refresh = false}) async {
+    // Cegah dua pemuatan paralel: mengubah _page saat request lain berjalan
+    // membuat data halaman tercampur atau tertimpa respons lama.
+    if (!mounted || _loading) return;
     if (refresh) {
       _page = 1;
       _hasMore = true;
@@ -51,6 +56,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
       if (res['success'] == true) {
         final data = res['data'];
         final list = data is List ? data : (data?['data'] ?? []);
+        if (!mounted) return;
         setState(() {
           if (refresh) {
             _items = list;
@@ -101,6 +107,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
   }
 
   Future<void> _showForm({Map? existing}) async {
+    if (_saving) return;
     final name = TextEditingController(text: existing?['name']?.toString() ?? '');
     final email = TextEditingController(text: existing?['email']?.toString() ?? '');
     final phone = TextEditingController(text: existing?['phone']?.toString() ?? '');
@@ -193,6 +200,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
     }
 
     try {
+      _saving = true;
       final body = <String, dynamic>{
         'name': name.text.trim(),
         'email': email.text.trim(),
@@ -229,6 +237,8 @@ class _TenantsScreenState extends State<TenantsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
@@ -301,6 +311,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
       );
 
   Future<void> _toggleSuspend(Map t) async {
+    if (_saving) return;
     final isSuspended = t['status'] == 'suspended';
     if (!isSuspended) {
       final ok = await showDialog<bool>(
@@ -316,6 +327,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
       );
       if (ok != true || !mounted) return;
     }
+    _saving = true;
     try {
       final res = await _api.post('/v1/tenants/${t['id']}/${isSuspended ? 'activate' : 'suspend'}');
       if (!mounted) return;
@@ -333,10 +345,13 @@ class _TenantsScreenState extends State<TenantsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map t) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -349,6 +364,7 @@ class _TenantsScreenState extends State<TenantsScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       await _api.delete('/v1/tenants/${t['id']}');
       _load(refresh: true);
@@ -356,6 +372,8 @@ class _TenantsScreenState extends State<TenantsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 

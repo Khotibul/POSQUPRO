@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../core/api_service.dart';
 import '../core/constants.dart';
@@ -18,6 +20,9 @@ class _StockScreenState extends State<StockScreen> {
   bool _hasMore = true;
   int _currentPage = 1;
   String _searchQuery = '';
+  Timer? _searchDebounce;
+  bool _refreshQueued = false;
+  bool _isAdjusting = false;
 
   @override
   void initState() {
@@ -25,8 +30,20 @@ class _StockScreenState extends State<StockScreen> {
     _loadProducts();
   }
 
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
   Future<void> _loadProducts({bool refresh = false}) async {
     if (refresh) {
+      // Jangan buang permintaan saat request sebelumnya masih berjalan;
+      // antrekan agar hasil pencarian terakhir tetap dimuat.
+      if (_isLoading) {
+        _refreshQueued = true;
+        return;
+      }
       _currentPage = 1;
       _hasMore = true;
       _products = [];
@@ -46,6 +63,7 @@ class _StockScreenState extends State<StockScreen> {
       final res = await api.get(ApiConstants.products, queryParams: params);
       if (res['success'] == true) {
         final parsed = PaginatedResponse.fromJson(res['data'], (json) => Product.fromJson(json));
+        if (!mounted) return;
         setState(() {
           if (refresh) {
             _products = parsed.data;
@@ -60,10 +78,18 @@ class _StockScreenState extends State<StockScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal memuat data stok')));
     }
 
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
+
+    if (_refreshQueued) {
+      _refreshQueued = false;
+      await _loadProducts(refresh: true);
+    }
   }
 
   Future<void> _adjustStock(Product product, int adjustment, String type) async {
+    // Cegah penyesuaian ganda saat tombol ditekan berulang kali.
+    if (_isAdjusting) return;
+    _isAdjusting = true;
     try {
       final api = ApiService();
       final res = await api.post(ApiConstants.inventoryHistories, body: {
@@ -83,6 +109,8 @@ class _StockScreenState extends State<StockScreen> {
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Gagal mengubah stok'), backgroundColor: AppColors.danger));
+    } finally {
+      _isAdjusting = false;
     }
   }
 
@@ -101,8 +129,11 @@ class _StockScreenState extends State<StockScreen> {
             color: Colors.white,
             child: TextField(
               onChanged: (v) {
-                _searchQuery = v;
-                _loadProducts(refresh: true);
+                _searchDebounce?.cancel();
+                _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+                  _searchQuery = v;
+                  _loadProducts(refresh: true);
+                });
               },
               decoration: InputDecoration(
                 hintText: 'Cari produk...',

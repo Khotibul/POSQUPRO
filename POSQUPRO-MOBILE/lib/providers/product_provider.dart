@@ -5,8 +5,18 @@ import '../models/product.dart';
 import '../models/category.dart';
 import '../models/paginated_response.dart';
 
+/// Seam untuk pengujian: produksi memakai `ApiService().get`, test bisa
+/// menyuntikkan respons palsu tanpa jaringan.
+typedef ProductFetcher = Future<Map<String, dynamic>> Function(
+  String endpoint, {
+  Map<String, String>? queryParams,
+});
+
 class ProductProvider extends ChangeNotifier {
-  final ApiService _api = ApiService();
+  ProductProvider({ProductFetcher? fetcher})
+      : _fetch = fetcher ?? ApiService().get;
+
+  final ProductFetcher _fetch;
 
   List<Product> _products = [];
   List<Category> _categories = [];
@@ -15,7 +25,12 @@ class ProductProvider extends ChangeNotifier {
   bool _refreshQueued = false;
   bool _hasMore = true;
   int _currentPage = 1;
+
+  /// Filter lokal untuk kasir (katalog penuh sudah ada di memori).
   String _searchQuery = '';
+
+  /// Filter yang dikirim ke server untuk daftar berpaginasi.
+  String _serverSearch = '';
   int? _selectedCategoryId;
   String? _error;
 
@@ -26,14 +41,38 @@ class ProductProvider extends ChangeNotifier {
   String? get error => _error;
   int? get selectedCategoryId => _selectedCategoryId;
 
-  bool _isLoadingAll = false;
+  bool _catalogLoaded = false;
+  DateTime? _catalogLoadedAt;
+  Future<void>? _catalogLoad;
+
+  /// Katalog penuh dipakai ulang selama masih segar supaya membuka kasir
+  /// tidak selalu memicu puluhan request.
+  static const Duration _catalogTtl = Duration(minutes: 3);
 
   /// Memuat seluruh katalog (bukan hanya halaman pertama) untuk kasir.
   /// Pencarian di layar kasir menjadi akurat untuk semua produk, termasuk
   /// SKU/barcode yang berada di halaman berikutnya.
-  Future<void> loadAllProductsForPos() async {
-    if (_isLoadingAll) return;
-    _isLoadingAll = true;
+  Future<void> loadAllProductsForPos({bool force = false}) {
+    // Panggilan saat pemuatan masih berjalan berbagi future yang sama agar
+    // tidak ada dua rangkaian request paralel yang saling menimpa data.
+    final inFlight = _catalogLoad;
+    if (inFlight != null) return inFlight;
+
+    final loadedAt = _catalogLoadedAt;
+    final isFresh = _catalogLoaded &&
+        _products.isNotEmpty &&
+        loadedAt != null &&
+        DateTime.now().difference(loadedAt) < _catalogTtl;
+    if (!force && isFresh) return Future.value();
+
+    final future = _loadAllProductsForPos().whenComplete(() {
+      _catalogLoad = null;
+    });
+    _catalogLoad = future;
+    return future;
+  }
+
+  Future<void> _loadAllProductsForPos() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -42,37 +81,90 @@ class ProductProvider extends ChangeNotifier {
       final all = <Product>[];
       var page = 1;
       var lastPage = 1;
-      do {
-        final res = await _api.get(ApiConstants.products, queryParams: {
-          'page': '$page',
-          'per_page': '200',
-        });
-        if (res['success'] != true) {
-          _error = res['message'] ?? 'Gagal memuat produk';
-          break;
+      // Empat halaman sekaligus: memuat 34 ribu produk turun dari ratusan
+      // putaran berurutan menjadi puluhan, tanpa membanjiri server.
+      const batchSize = 4;
+      while (page <= lastPage && page <= 200) {
+        final batchEnd =
+            page + batchSize - 1 <= lastPage ? page + batchSize - 1 : lastPage;
+        final pages = <Future<PaginatedResponse<Product>?>>[
+          for (var p = page; p <= batchEnd; p++) _fetchProductsPage(p),
+        ];
+        final results = await Future.wait(pages);
+
+        var stop = false;
+        for (final parsed in results) {
+          if (parsed == null) {
+            stop = true;
+            break;
+          }
+          all.addAll(parsed.data);
+          lastPage = parsed.lastPage;
+          if (parsed.data.isEmpty) {
+            stop = true;
+            break;
+          }
         }
-        final parsed = PaginatedResponse.fromJson(
-          res['data'],
-          (json) => Product.fromJson(json),
-        );
-        all.addAll(parsed.data);
-        lastPage = parsed.lastPage;
-        if (parsed.data.isEmpty) break;
-        page++;
-      } while (page <= lastPage && page <= 200);
+        if (stop) break;
+        page = batchEnd + 1;
+      }
 
       if (all.isNotEmpty || _error == null) {
         _products = all;
-        _currentPage = page;
+        _serverSearch = '';
+        _currentPage = lastPage + 1;
         _hasMore = false;
+        _catalogLoaded = all.isNotEmpty;
+        _catalogLoadedAt = all.isEmpty ? null : DateTime.now();
         _applyFilter();
       }
     } catch (e) {
       _error = 'Gagal memuat produk';
     }
 
-    _isLoadingAll = false;
     _isLoading = false;
+    notifyListeners();
+  }
+
+  Future<PaginatedResponse<Product>?> _fetchProductsPage(int page) async {
+    final res = await _fetch(ApiConstants.products, queryParams: {
+      'page': '$page',
+      'per_page': '200',
+    });
+    if (res['success'] != true) {
+      _error = res['message'] ?? 'Gagal memuat produk';
+      return null;
+    }
+    return PaginatedResponse.fromJson(
+      res['data'],
+      (json) => Product.fromJson(json),
+    );
+  }
+
+  /// Kurangi stok lokal setelah transaksi berhasil, sebagai pengganti memuat
+  /// ulang seluruh katalog yang memakan banyak request dan membuat kasir
+  /// menunggu. Server tetap menjadi penentu stok akhir saat transaksi dibuat.
+  void applyStockUpdate(List<Map<String, dynamic>> items) {
+    if (items.isEmpty) return;
+    final sold = <int, int>{};
+    for (final item in items) {
+      final id = (item['product_id'] as num?)?.toInt();
+      final qty = (item['quantity'] as num?)?.toInt() ?? 0;
+      if (id == null || qty <= 0) continue;
+      sold[id] = (sold[id] ?? 0) + qty;
+    }
+    if (sold.isEmpty) return;
+
+    var changed = false;
+    _products = _products.map((product) {
+      final qty = sold[product.id];
+      if (qty == null || product.type == 'service') return product;
+      changed = true;
+      return product.copyWith(stock: (product.stock - qty).clamp(0, 1 << 31));
+    }).toList();
+
+    if (!changed) return;
+    _applyFilter();
     notifyListeners();
   }
 
@@ -101,12 +193,12 @@ class ProductProvider extends ChangeNotifier {
         'page': _currentPage.toString(),
         'per_page': '20',
       };
-      if (_searchQuery.isNotEmpty) params['search'] = _searchQuery;
+      if (_serverSearch.isNotEmpty) params['search'] = _serverSearch;
       if (_selectedCategoryId != null) {
         params['category_id'] = _selectedCategoryId.toString();
       }
 
-      final res = await _api.get(ApiConstants.products, queryParams: params);
+      final res = await _fetch(ApiConstants.products, queryParams: params);
 
       if (res['success'] == true) {
         final parsed = PaginatedResponse.fromJson(
@@ -114,7 +206,11 @@ class ProductProvider extends ChangeNotifier {
           (json) => Product.fromJson(json),
         );
         if (refresh) {
+          // Daftar halaman menggantikan katalog penuh di memori; tandai katalog
+          // tidak lagi lengkap agar kasir memuat ulang saat dibuka.
           _products = parsed.data;
+          _catalogLoaded = false;
+          _catalogLoadedAt = null;
         } else {
           _products.addAll(parsed.data);
         }
@@ -139,8 +235,8 @@ class ProductProvider extends ChangeNotifier {
 
   Future<void> loadCategories() async {
     try {
-      final res = await _api
-          .get(ApiConstants.categories, queryParams: {'per_page': '200'});
+      final res =
+          await _fetch(ApiConstants.categories, queryParams: {'per_page': '200'});
       if (res['success'] == true) {
         final items = (res['data']['data'] as List<dynamic>? ?? [])
             .map((e) => Category.fromJson(e))
@@ -164,9 +260,9 @@ class ProductProvider extends ChangeNotifier {
     if (_masterLoaded && !force) return;
     try {
       final results = await Future.wait([
-        _api.get(ApiConstants.units),
-        _api.get(ApiConstants.taxes),
-        _api.get(ApiConstants.suppliers),
+        _fetch(ApiConstants.units),
+        _fetch(ApiConstants.taxes),
+        _fetch(ApiConstants.suppliers),
       ]);
       List<Map<String, dynamic>> parse(dynamic res) {
         if (res is! Map || res['success'] != true) return [];
@@ -183,28 +279,47 @@ class ProductProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// Pencarian: katalog penuh di memori disaring lokal (instan), sedangkan
+  /// daftar berpaginasi mencari ke server agar produk di halaman berikutnya
+  /// tetap ditemukan.
   void search(String query) {
-    _searchQuery = query;
-    _applyFilter();
-    notifyListeners();
+    final normalized = query.trim().toLowerCase();
+
+    // Selama katalog kasir sedang dimuat, saring lokal saja; katalog yang
+    // datang akan langsung memakai filter ini.
+    if (_catalogLoaded || _catalogLoad != null) {
+      if (_searchQuery == normalized) return;
+      _searchQuery = normalized;
+      _applyFilter();
+      notifyListeners();
+      return;
+    }
+
+    if (_serverSearch == normalized) return;
+    _serverSearch = normalized;
+    _searchQuery = '';
+    loadProducts(refresh: true);
   }
 
   void filterByCategory(int? categoryId) {
+    final previous = _selectedCategoryId;
     _selectedCategoryId = categoryId;
-    _applyFilter();
-    notifyListeners();
+
+    if (_catalogLoaded || _catalogLoad != null) {
+      _applyFilter();
+      notifyListeners();
+      return;
+    }
+
+    if (previous == categoryId) return;
+    loadProducts(refresh: true);
   }
 
   void _applyFilter() {
     _filteredProducts = _products.where((p) {
       if (!p.isActive) return false;
-      if (_searchQuery.isNotEmpty) {
-        final q = _searchQuery.toLowerCase();
-        if (!p.name.toLowerCase().contains(q) &&
-            !(p.sku?.toLowerCase().contains(q) ?? false) &&
-            !(p.barcode?.contains(q) ?? false)) {
-          return false;
-        }
+      if (_searchQuery.isNotEmpty && !p.matchesQuery(_searchQuery)) {
+        return false;
       }
       if (_selectedCategoryId != null && p.categoryId != _selectedCategoryId) {
         return false;

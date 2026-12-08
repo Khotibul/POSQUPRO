@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/api_service.dart';
+import '../core/theme.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,6 +12,7 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _registers = [];
   List _sessions = [];
 
@@ -21,10 +23,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _load() async {
+    // Cegah dua pemuatan paralel: respons lama bisa menimpa data terbaru.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
-      final r = await _api.get('/v1/registers');
-      final s = await _api.get('/v1/register-sessions');
+      // Kas dan sesi kasir tidak saling bergantung, jadi dimuat bersamaan.
+      final results = await Future.wait([
+        _api.get('/v1/registers'),
+        _api.get('/v1/register-sessions'),
+      ]);
+      final r = results[0];
+      final s = results[1];
+      if (!mounted) return;
       setState(() {
         _registers = r['data'] is List ? r['data'] : (r['data']['data'] ?? []);
         _sessions = s['data'] is List ? s['data'] : (s['data']['data'] ?? []);
@@ -32,11 +42,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _openSession() async {
-    if (_registers.isEmpty) return;
+    if (_saving || _registers.isEmpty) return;
     final reg = _registers.first;
     final ctrl = TextEditingController(text: '0');
     final ok = await showDialog<bool>(
@@ -50,16 +60,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    _saving = true;
     try {
-      await _api.post('/v1/register-sessions/open', body: {'register_id': reg['id'], 'opening_float': double.tryParse(ctrl.text) ?? 0});
-      _load();
+      final res = await _api.post('/v1/register-sessions/open', body: {'register_id': reg['id'], 'opening_float': double.tryParse(ctrl.text) ?? 0});
+      if (!mounted) return;
+      if (res['success'] == true) {
+        _load();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res['message'] ?? 'Gagal membuka kas'), backgroundColor: AppColors.danger),
+        );
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _closeSession(dynamic session) async {
+    if (_saving) return;
     final ctrl = TextEditingController(text: '0');
     final ok = await showDialog<bool>(
       context: context,
@@ -72,12 +93,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+    _saving = true;
     try {
-      await _api.post('/v1/register-sessions/${session['id']}/close', body: {'actual_cash': double.tryParse(ctrl.text) ?? 0});
-      _load();
+      final res = await _api.post('/v1/register-sessions/${session['id']}/close', body: {'actual_cash': double.tryParse(ctrl.text) ?? 0});
+      if (!mounted) return;
+      if (res['success'] == true) {
+        _load();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res['message'] ?? 'Gagal menutup kas'), backgroundColor: AppColors.danger),
+        );
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      _saving = false;
     }
   }
 

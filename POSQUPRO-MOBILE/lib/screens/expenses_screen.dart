@@ -12,6 +12,7 @@ class ExpensesScreen extends StatefulWidget {
 class _ExpensesScreenState extends State<ExpensesScreen> {
   final _api = ApiService();
   bool _loading = false;
+  bool _saving = false;
   List _items = [];
 
   static const _categories = [
@@ -32,9 +33,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Future<void> _load() async {
+    // Request yang masih berjalan tidak boleh ditimpa request baru: respons
+    // lama bisa datang belakangan dan mengembalikan data usang.
+    if (!mounted || _loading) return;
     setState(() => _loading = true);
     try {
       final res = await _api.get('/v1/expenses');
+      if (!mounted) return;
       setState(() {
         _items = res['data'] is List ? res['data'] : (res['data']?['data'] ?? []);
       });
@@ -47,6 +52,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }
 
   Future<void> _showForm({Map? existing}) async {
+    if (_saving) return;
     final desc = TextEditingController(text: existing?['description']?.toString() ?? '');
     final amount = TextEditingController(text: existing?['amount']?.toString() ?? '');
     String category = existing?['category']?.toString() ?? _categories.first;
@@ -99,6 +105,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     }
 
     try {
+      _saving = true;
       final body = {
         'category': category,
         'description': desc.text.trim(),
@@ -122,10 +129,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
   Future<void> _delete(Map e) async {
+    if (_saving) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -138,6 +148,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       ),
     );
     if (ok != true || !mounted) return;
+    _saving = true;
     try {
       await _api.delete('/v1/expenses/${e['id']}');
       _load();
@@ -145,6 +156,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$err'), backgroundColor: AppColors.danger));
       }
+    } finally {
+      _saving = false;
     }
   }
 
