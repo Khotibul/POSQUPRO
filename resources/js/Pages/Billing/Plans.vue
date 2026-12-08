@@ -68,7 +68,8 @@ function openEdit(plan) {
 }
 
 function firstError(err) {
-  const message = Object.values(err || {})[0]
+  const first = Object.values(err || {})[0]
+  const message = Array.isArray(first) ? first[0] : first
   return typeof message === 'string' ? message : 'Gagal menyimpan paket'
 }
 
