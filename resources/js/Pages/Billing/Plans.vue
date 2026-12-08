@@ -75,14 +75,18 @@ function firstError(err) {
 async function savePlan() {
   loading.value = true
   const url = editingPlan.value ? `/billing/plans/${editingPlan.value.id}` : '/billing/plans'
-  const method = editingPlan.value ? router.put : router.post
+  const options = {
+    preserveScroll: true,
+    onSuccess: () => { showModal.value = false; success(editingPlan.value ? 'Paket diperbarui' : 'Paket ditambahkan') },
+    onError: (err) => error(firstError(err)),
+    onFinish: () => { loading.value = false },
+  }
   try {
-    await method(url, form.value, {
-      preserveScroll: true,
-      onSuccess: () => { showModal.value = false; success(editingPlan.value ? 'Paket diperbarui' : 'Paket ditambahkan') },
-      onError: (err) => error(firstError(err)),
-      onFinish: () => { loading.value = false },
-    })
+    if (editingPlan.value) {
+      await router.put(url, form.value, options)
+    } else {
+      await router.post(url, form.value, options)
+    }
   } catch (e) { loading.value = false }
 }
 
