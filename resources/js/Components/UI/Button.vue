@@ -1,4 +1,6 @@
 <script setup>
+const emit = defineEmits(['click'])
+
 const props = defineProps({
   variant: { type: String, default: 'primary' },
   size: { type: String, default: 'md' },
