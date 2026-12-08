@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import { useAppLayout } from '@/Composables/useAppLayout'
 import { useToast } from '@/Composables/useToast'
@@ -29,6 +29,15 @@ const needsEmailVerification = computed(() =>
 )
 
 const resendingVerification = ref(false)
+
+// Tampilkan pesan error dari server (mis. gagal simpan, batas paket) sebagai toast.
+watch(
+  () => page.props.flash,
+  (flash) => {
+    if (flash?.error) show(flash.error, { type: 'error' })
+  },
+  { immediate: true, deep: true }
+)
 
 function resendVerificationEmail() {
   if (resendingVerification.value) return

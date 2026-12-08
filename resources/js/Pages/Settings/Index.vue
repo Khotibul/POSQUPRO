@@ -21,9 +21,16 @@ const props = defineProps({
 
 const activeTab = ref('store')
 const processing = ref(false)
-const ipaymuEnabled = ref(false)
 
-const isIpaymuConfigured = computed(() => ipaymuEnabled.value || !!('IPAYMU_VA' in process.env && 'IPAYMU_API_KEY' in process.env))
+// iPaymu — nilai awal diambil dari tabel settings (bukan process.env, yang
+// tidak tersedia di browser dan membuat halaman gagal dirender).
+const ipaymuForm = ref({
+  va: getSetting('ipaymu_va'),
+  api_key: getSetting('ipaymu_api_key'),
+  sandbox: getSetting('ipaymu_sandbox') !== 'false',
+})
+
+const isIpaymuConfigured = computed(() => !!ipaymuForm.value.va && !!ipaymuForm.value.api_key)
 
 const tabs = [
   { id: 'store', label: 'Toko', icon: BuildingOfficeIcon },
@@ -62,34 +69,30 @@ async function saveStore() {
   } catch (e) { error('Gagal menyimpan') }
 }
 
-async function testIpaymuConnection() {
-  if (!ipaymuEnabled.value) {
-    error('iPaymu belum diaktifkan')
+async function saveIpaymu() {
+  if (!ipaymuForm.value.va || !ipaymuForm.value.api_key) {
+    error('VA dan API Key iPaymu wajib diisi')
     return
   }
-  loading.value = 'test'
-  try {
-    const res = await axios.post('/api/v1/settings/client', {
-      settings: [
-        { key: 'ipaymu_va', value: process.env.IPAYMU_VA || '' },
-        { key: 'ipaymu_api_key', value: process.env.IPAYMU_API_KEY || '' }
-      ]
-    })
-    if (res.data.success) {
-      success('Koneksi iPaymu berhasil diuji')
-      ipaymuEnabled.value = true
-    } else {
-      error(res.data.message || 'Gagal test koneksi')
-    }
-  } catch (e) {
-    error('Gagal test koneksi iPaymu')
-  } finally {
-    loading.value = ''
-  }
-}
 
-function toggleIpaymu() {
-  ipaymuEnabled.value = !ipaymuEnabled.value
+  processing.value = true
+  try {
+    await router.post('/settings', {
+      group: 'payment',
+      settings: [
+        { key: 'ipaymu_va', value: ipaymuForm.value.va },
+        { key: 'ipaymu_api_key', value: ipaymuForm.value.api_key },
+        { key: 'ipaymu_sandbox', value: ipaymuForm.value.sandbox ? 'true' : 'false' },
+      ],
+    }, {
+      onSuccess: () => success('Konfigurasi iPaymu disimpan'),
+      onError: (err) => error(Object.values(err)[0] || 'Gagal menyimpan konfigurasi iPaymu'),
+      onFinish: () => { processing.value = false },
+    })
+  } catch (e) {
+    processing.value = false
+    error('Gagal menyimpan konfigurasi iPaymu')
+  }
 }
 
 // Printer form
@@ -307,30 +310,32 @@ const receiptPreviewWidth = computed(() => {
     <div v-if="activeTab === 'payment'" class="space-y-4">
       <Card title="Konfigurasi iPaymu">
         <p class="text-sm text-muted-foreground mb-4">Masukkan kredensial iPaymu untuk mengaktifkan pembayaran qua VA, QRIS, dan e-wallet.</p>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between p-4 border border-border rounded-lg">
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p class="font-medium text-sm">Status</p>
-              <p class="text-xs text-muted-foreground" :class="{ 'text-green-600': isIpaymuConfigured, 'text-red-600': !isIpaymuConfigured }">
-                {{ isIpaymuConfigured ? 'Sudah dikonfigurasi' : 'Belum dikonfigurasi — hubungi administrator untuk menambahkannya ke .env' }}
-              </p>
+              <label class="block text-sm font-medium mb-1">VA (Virtual Account)</label>
+              <input v-model="ipaymuForm.va" type="text" class="w-full px-3 py-2 border border-border rounded-lg text-sm" placeholder="0000000000000000" />
             </div>
             <div>
-              <button @click="toggleIpaymu" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors" :class="ipaymuEnabled ? 'bg-primary' : 'bg-muted'">
-                <span class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                      :class="[ipaymuEnabled ? 'translate-x-6' : 'translate-x-1']" />
-              </button>
+              <label class="block text-sm font-medium mb-1">API Key</label>
+              <input v-model="ipaymuForm.api_key" type="password" class="w-full px-3 py-2 border border-border rounded-lg text-sm" placeholder="API Key iPaymu" />
             </div>
           </div>
-          <div v-if="!isIpaymuConfigured" class="p-4 border-t border-border text-red-500 text-sm mb-4">
-            <p>Silakan tambahkan <code>IPAYMU_VA</code> dan <code>IPAYMU_API_KEY</code> ke file <code>.env</code> atau konfigurasi melalui UI ini setelah admin menyiapkan akun iPaymu.</p>
+          <div class="flex items-center gap-2">
+            <input id="ipaymu-sandbox" v-model="ipaymuForm.sandbox" type="checkbox" class="w-4 h-4 text-primary rounded" />
+            <label for="ipaymu-sandbox" class="text-sm">Mode Sandbox (uji coba)</label>
           </div>
-          <div v-else class="p-4 border-t border-border text-green-500 text-sm mb-4">
-            <p>Konfigurasi berhasil. Silakan <a href="/billing" class="text-primary hover:underline">coba pembayaran</a>.</p>
+          <div class="p-4 border border-border rounded-lg">
+            <p class="font-medium text-sm">Status</p>
+            <p class="text-xs" :class="isIpaymuConfigured ? 'text-green-600' : 'text-red-600'">
+              {{ isIpaymuConfigured ? 'Sudah dikonfigurasi — pembayaran iPaymu aktif.' : 'Belum dikonfigurasi — isi VA dan API Key lalu simpan.' }}
+            </p>
           </div>
         </div>
-        <div class="flex justify-end">
-          <button @click="testIpaymuConnection" :disabled="ipaymuEnabled" class="px-4 py-2 text-sm text-primary hover:underline">Test Koneksi</button>
+        <div class="flex justify-end mt-4">
+          <button @click="saveIpaymu" :disabled="processing" class="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50">
+            {{ processing ? 'Menyimpan...' : 'Simpan Konfigurasi' }}
+          </button>
         </div>
       </Card>
     </div>

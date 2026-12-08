@@ -58,7 +58,8 @@ function checkout(plan, cycle) {
   loading.value = `${plan.id}-${cycle}`
   router.post('/billing/checkout', { plan_id: plan.id, billing_cycle: cycle }, {
     onError: (err) => error(err.message || Object.values(err)[0] || 'Gagal membuat pembayaran'),
-    onFinish: () => { loading.value = '' },
+    onSuccess: (invoice) => { if (invoice.payment_url) window.location.href = invoice.payment_url; loading.value = '' },
+    onFinish: () => { loading.value = '' }
   })
 }
 

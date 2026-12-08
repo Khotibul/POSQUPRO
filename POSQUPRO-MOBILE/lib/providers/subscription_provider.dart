@@ -113,10 +113,6 @@ class SubscriptionProvider extends ChangeNotifier {
     _error = res['message'] ?? 'Gagal membuat checkout iPaymu';
     notifyListeners();
     return null;
-
-    _error = res['message']?.toString() ?? 'Gagal membuat pembayaran';
-    notifyListeners();
-    return null;
   }
 
   void clear() {

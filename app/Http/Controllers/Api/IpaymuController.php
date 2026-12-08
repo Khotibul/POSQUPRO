@@ -16,7 +16,11 @@ class IpaymuController extends Controller
     {
         $payload = $request->isJson() ? (array) $request->json()->all() : $request->all();
 
-        if (! $ipaymu->verifyCallbackSignature($payload, $request->header('X-Signature'))) {
+        $signature = $request->header('X-Signature')
+            ?? $request->header('signature')
+            ?? ($payload['signature'] ?? null);
+
+        if (! $ipaymu->verifyCallbackSignature($payload, $signature)) {
             return response()->json(['status' => 'Invalid Signature'], 401);
         }
 

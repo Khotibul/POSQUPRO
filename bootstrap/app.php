@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsurePlanFeature;
 use App\Http\Middleware\EnsureTenantSubscription;
+use App\Http\Middleware\HandleInertiaApiResponses;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\TenantPlanMiddleware;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Browser memakai sesi login yang sama untuk rute /api/v1 melalui Inertia,
+        // sedangkan aplikasi mobile tetap memakai Bearer token (stateless).
+        $middleware->statefulApi();
+        $middleware->api(append: [
+            HandleInertiaApiResponses::class,
+        ]);
         $middleware->web(append: [
             HandleInertiaRequests::class,
             TenantPlanMiddleware::class,

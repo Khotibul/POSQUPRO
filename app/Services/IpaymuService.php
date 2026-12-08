@@ -2,80 +2,72 @@
 
 namespace App\Services;
 
+use App\Models\Invoice;
 use App\Support\SettingsStore;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 /**
  * Minimal iPaymu API v2 client for subscription payments.
  *
  * Docs: https://docs.ipaymu.com (Redirect Payment, Signature, Callback).
  *
- * Konfigurasi: paling dahulu dibaca dari tabel `settings` (key: ipaymu_va, ipaymu_api_key),
- * lalu dari .env (IPAYMU_VA, IPAYMU_API_KEY). Ini memungkinkan Super Admin
- * mengkonfigurasi lewat halaman Settings tanpa perlu redeploy.
+ * Konfigurasi dibaca dari tabel `settings` (key: ipaymu_va, ipaymu_api_key,
+ * ipaymu_sandbox, ipaymu_base_url), lalu dari config/services.php (.env).
+ * Ini memungkinkan Super Admin mengkonfigurasi lewat halaman Settings tanpa
+ * perlu redeploy.
  */
 class IpaymuService
 {
-    public static string $va = '';
+    protected ?string $va = null;
 
-    public static string $apiKey = '';
+    protected ?string $apiKey = null;
 
-    public static bool $configured = false;
+    protected ?bool $sandbox = null;
 
-    public static ?string $baseUrl = null;
+    protected ?string $baseUrl = null;
 
-    public static ?bool $sandbox = null;
+    protected bool $loaded = false;
 
-    /** \u00c9lvis memuat nilai dari Settings table atau .env. */
-    private static function loadConfig(): void
+    protected function loadConfig(): void
     {
-        if (self::$configured) {
+        if ($this->loaded) {
             return;
         }
 
-        // 1) Coba ambil dari Laravel settings table (tenant-aware)
-        $vaFromSettings = SettingsStore::get('ipaymu_va');
-        $apiKeyFromSettings = SettingsStore::get('ipaymu_api_key');
-
-        // 2) Fallback ke env vars (.env) agar tetap bekerja bila belum di-set di UI
-        $vaFromEnv = env('IPAYMU_VA', '');
-        $apiKeyFromEnv = env('IPAYMU_API_KEY', '');
-
-        // Gunakan nilai non-kosakapapun sumbernya; kalau hanya ada yang satu pun masih bisa coba
-        self::$va = $vaFromSettings ?: $vaFromEnv;
-        self::$apiKey = $apiKeyFromSettings ?: $apiKeyFromEnv;
-
-        // 3) Bisa juga baca dari config/services.php (sudah baca env saat boot)
         $svc = config('services.ipaymu', []);
-        if (empty(self::$va) && isset($svc['va'])) {
-            self::$va = $svc['va'];
-        }
-        if (empty(self::$apiKey) && isset($svc['api_key'])) {
-            self::$apiKey = $svc['api_key'];
-        }
 
-        // 4) Determinasi apakah terconfigure
-        self::$configured = ! empty(self::$va) && ! empty(self::$apiKey);
+        $va = SettingsStore::get('ipaymu_va');
+        $apiKey = SettingsStore::get('ipaymu_api_key');
+        $sandbox = SettingsStore::get('ipaymu_sandbox');
+        $baseUrl = SettingsStore::get('ipaymu_base_url');
 
-        // 5) Baca sandbox/base_url dari settings/env
-        $sandboxFromSettings = SettingsStore::get('ipaymu_sandbox');
-        $sandboxFromEnv = env('IPAYMU_SANDBOX', true);
-        self::$sandbox = ! empty($sandboxFromSettings) ? filter_var($sandboxFromSettings, FILTER_VALIDATE_BOOLEAN) : $sandboxFromEnv;
+        $this->va = filled($va) ? (string) $va : (string) ($svc['va'] ?? '');
+        $this->apiKey = filled($apiKey) ? (string) $apiKey : (string) ($svc['api_key'] ?? '');
+        $this->sandbox = filled($sandbox)
+            ? filter_var($sandbox, FILTER_VALIDATE_BOOLEAN)
+            : filter_var($svc['sandbox'] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $this->baseUrl = filled($baseUrl) ? (string) $baseUrl : (filled($svc['base_url'] ?? null) ? (string) $svc['base_url'] : null);
 
-        $baseFromSettings = SettingsStore::get('ipaymu_base_url');
-        $baseFromEnv = env('IPAYMU_BASE_URL');
-        self::$baseUrl = ! empty($baseFromSettings) ? $baseFromSettings : $baseFromEnv;
+        $this->loaded = true;
     }
 
-    /** \u00c9cek apakah gateway sudah dikonfigurasi dengan lengkap. */
+    /**
+     * Cek apakah gateway sudah dikonfigurasi dengan lengkap.
+     */
     public function isConfigured(): bool
     {
-        self::loadConfig();
+        $this->loadConfig();
 
-        return self::$configured;
+        return $this->va !== '' && $this->apiKey !== '';
     }
 
-    /** \u00c9mbuat invoice + tautan pembayaran iPaymu. */
+    /**
+     * Buat invoice + tautan pembayaran iPaymu.
+     *
+     * @return array{url: string, reference: string, raw: array}
+     */
     public function createRedirectPayment(Invoice $invoice): array
     {
         if (! $this->isConfigured()) {
@@ -120,7 +112,9 @@ class IpaymuService
         ];
     }
 
-    /** \u00c9cek status transaksi (authoritative confirmation). */
+    /**
+     * Cek status transaksi (authoritative confirmation).
+     */
     public function checkTransaction(string|int $transactionId): ?array
     {
         if (! $this->isConfigured()) {
@@ -138,18 +132,21 @@ class IpaymuService
         return $response['Data'] ?? null;
     }
 
-    /** \u0110o\u0151an signature = HMAC-SHA256(json(ksort(payload)), VA). */
+    /**
+     * Signature callback = HMAC-SHA256(json(ksort(payload)), VA).
+     */
     public function verifyCallbackSignature(array $payload, ?string $signature): bool
     {
-        $va = (string) config('services.ipaymu.va');
-        if ($va === '' || blank($signature)) {
+        $this->loadConfig();
+
+        if ($this->va === '' || blank($signature)) {
             return false;
         }
 
         unset($payload['signature']);
         ksort($payload);
 
-        $expected = hash_hmac('sha256', json_encode($payload), $va);
+        $expected = hash_hmac('sha256', json_encode($payload), $this->va);
 
         return hash_equals($expected, (string) $signature);
     }
@@ -170,21 +167,19 @@ class IpaymuService
         return $status === 'expired' || (int) ($payload['status_code'] ?? 0) === -2;
     }
 
-    /** \u00c9post ke endpoint iPaymu. */
+    /**
+     * POST ke endpoint iPaymu.
+     */
     protected function post(string $path, array $body): array
     {
-        self::loadConfig();
+        $this->loadConfig();
 
-        $va = $this->va;
-        $apiKey = $this->apiKey;
+        $va = (string) $this->va;
+        $apiKey = (string) $this->apiKey;
         $jsonBody = json_encode($body, JSON_UNESCAPED_SLASHES);
         $hash = strtolower(hash('sha256', $jsonBody));
         $stringToSign = 'POST:'.$va.':'.$hash.':'.$apiKey;
         $signature = hash_hmac('sha256', $stringToSign, $apiKey);
-
-        $baseUrl = $this->baseUrl ?? ($this->sandbox
-            ? 'https://sandbox.ipaymu.com/api/v2'
-            : 'https://my.ipaymu.com/api/v2');
 
         $response = Http::withHeaders([
             'Accept' => 'application/json',
@@ -192,7 +187,7 @@ class IpaymuService
             'va' => $va,
             'signature' => $signature,
             'timestamp' => now()->format('YmdHis'),
-        ])->withBody($jsonBody, 'application/json')->post($baseUrl.$path);
+        ])->withBody($jsonBody, 'application/json')->post($this->baseUrl().$path);
 
         if (! $response->successful()) {
             Log::error('iPaymu HTTP error', ['path' => $path, 'status' => $response->status(), 'body' => $response->body()]);
@@ -213,20 +208,12 @@ class IpaymuService
 
     protected function baseUrl(): string
     {
-        $configured = config('services.ipaymu.base_url');
-
-        if (filled($configured)) {
-            return rtrim($configured, '/');
+        if (filled($this->baseUrl)) {
+            return rtrim((string) $this->baseUrl, '/');
         }
 
         return $this->sandbox
             ? 'https://sandbox.ipaymu.com/api/v2'
             : 'https://my.ipaymu.com/api/v2';
     }
-}
-
-/** \u00c9fung bantuan. */
-function blank($value): bool
-{
-    return $value === null || $value === '' || (is_scalar($value) && trim((string) $value) === '');
 }

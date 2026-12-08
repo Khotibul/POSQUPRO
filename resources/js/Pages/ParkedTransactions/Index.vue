@@ -46,13 +46,15 @@ function viewDetail(park) {
   showDetail.value = true
 }
 
-function restoreParked(park) {
-  router.post(`/api/v1/parked-transactions/${park.id}/restore`, {}, {
-    onSuccess: (resp) => {
-      window.location.href = '/pos?restored=' + encodeURIComponent(JSON.stringify(resp.items))
-    },
-    onError: (err) => error(err),
-  })
+async function restoreParked(park) {
+  try {
+    // Memakai axios karena butuh payload JSON (items) untuk diteruskan ke POS;
+    // Inertia router hanya mengembalikan props halaman.
+    const { data } = await window.axios.post(`/api/v1/parked-transactions/${park.id}/restore`, {})
+    window.location.href = '/pos?restored=' + encodeURIComponent(JSON.stringify(data.items || []))
+  } catch (e) {
+    error(e.response?.data?.message || 'Gagal memulihkan transaksi')
+  }
 }
 
 function confirmDelete(park) {
