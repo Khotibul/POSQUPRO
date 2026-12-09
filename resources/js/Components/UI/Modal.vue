@@ -51,8 +51,8 @@ watch(() => props.modelValue, v => { document.body.style.overflow = v ? 'hidden'
           </div>
           <div v-if="showFooter" class="px-6 py-4 border-t border-gray-100 flex justify-end gap-3">
             <slot name="footer">
-              <Button variant="ghost" @click="close">Batal</Button>
-              <Button @click="$emit('confirm')">Simpan</Button>
+              <Button variant="ghost" :disabled="props.loading" @click="close">Batal</Button>
+              <Button :loading="props.loading" @click="$emit('confirm')">Simpan</Button>
             </slot>
           </div>
         </div>

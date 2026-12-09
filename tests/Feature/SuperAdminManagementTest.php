@@ -77,6 +77,57 @@ class SuperAdminManagementTest extends TestCase
         $this->assertContains('expenses', $plan->features);
     }
 
+    public function test_super_admin_can_create_a_plan(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/billing/plans', [
+                'name' => 'Paket Toko',
+                'description' => 'Paket dasar',
+                'price' => 50000,
+                'price_yearly' => 500000,
+                'trial_days' => 7,
+                'max_users' => 5,
+                'max_products' => 100,
+                'max_customers' => 50,
+                'max_transactions_per_month' => 500,
+                'max_branches' => 1,
+                'features' => ['pos', 'products'],
+                'is_active' => true,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $plan = Plan::query()->firstOrFail();
+        $this->assertSame('Paket Toko', $plan->name);
+        $this->assertSame('paket-toko', $plan->slug);
+        $this->assertSame('Paket dasar', $plan->description);
+        $this->assertSame('50000.00', (string) $plan->price);
+        $this->assertSame('500000.00', (string) $plan->price_yearly);
+        $this->assertSame(7, (int) $plan->trial_days);
+        $this->assertSame(5, (int) $plan->max_users);
+        $this->assertSame(100, (int) $plan->max_products);
+        $this->assertSame(50, (int) $plan->max_customers);
+        $this->assertSame(500, (int) $plan->max_transactions_per_month);
+        $this->assertSame(1, (int) $plan->max_branches);
+        $this->assertSame(['pos', 'products'], $plan->features);
+        $this->assertTrue((bool) $plan->is_active);
+    }
+
+    public function test_super_admin_cannot_create_a_plan_without_name(): void
+    {
+        $this->actingAs($this->superAdmin())
+            ->post('/billing/plans', [
+                'price' => 50000,
+                'max_users' => 5,
+                'max_products' => 100,
+                'max_branches' => 1,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame(0, Plan::count());
+    }
+
     public function test_super_admin_can_open_plans_and_invoices_pages(): void
     {
         $this->actingAs($this->superAdmin())->get('/billing/plans')->assertOk();
