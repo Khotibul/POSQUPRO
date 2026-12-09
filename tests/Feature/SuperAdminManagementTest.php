@@ -113,6 +113,25 @@ class SuperAdminManagementTest extends TestCase
         $this->assertTrue((bool) $plan->is_active);
     }
 
+    public function test_super_admin_can_create_a_plan_with_the_same_name(): void
+    {
+        $this->plan(['name' => 'Paket Toko', 'slug' => 'paket-toko']);
+
+        $this->actingAs($this->superAdmin())
+            ->post('/billing/plans', [
+                'name' => 'Paket Toko',
+                'price' => 75000,
+                'max_users' => 3,
+                'max_products' => 100,
+                'max_branches' => 1,
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Plan::count());
+        $this->assertSame('paket-toko-2', Plan::query()->latest('id')->firstOrFail()->slug);
+    }
+
     public function test_super_admin_cannot_create_a_plan_without_name(): void
     {
         $this->actingAs($this->superAdmin())

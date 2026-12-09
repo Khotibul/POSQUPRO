@@ -36,9 +36,10 @@ class PlanController extends Controller
             'sort_order' => 'nullable|integer|min:0',
         ]);
 
-        if (empty($validated['slug'])) {
-            $validated['slug'] = Str::slug($validated['name']);
-        }
+        $validated['slug'] = $this->makeUniqueSlug(
+            $validated['slug'] ?? null,
+            $validated['name'],
+        );
 
         Plan::create($validated);
 
@@ -73,6 +74,32 @@ class PlanController extends Controller
         $plan->update($validated);
 
         return back()->with('success', 'Paket berhasil diperbarui');
+    }
+
+    /**
+     * Slug kolom plans bersifat unik, jadi nama paket yang sama harus diberi akhiran
+     * alih-alih dibiarkan gagal dengan SQL error saat disimpan.
+     */
+    private function makeUniqueSlug(?string $slug, string $name, ?int $ignorePlanId = null): string
+    {
+        $base = Str::slug($slug ?: $name);
+
+        if ($base === '') {
+            $base = 'paket';
+        }
+
+        $candidate = $base;
+        $suffix = 1;
+
+        while (Plan::query()
+            ->where('slug', $candidate)
+            ->when($ignorePlanId !== null, fn ($query) => $query->where('id', '!=', $ignorePlanId))
+            ->exists()
+        ) {
+            $candidate = $base.'-'.(++$suffix);
+        }
+
+        return $candidate;
     }
 
     public function destroy(Plan $plan)
