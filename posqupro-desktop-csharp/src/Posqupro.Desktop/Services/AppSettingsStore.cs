@@ -17,6 +17,8 @@ public class AppSettings
     public string? UserName { get; set; }
     public string? UserEmail { get; set; }
     public string? UserRole { get; set; }
+    public List<string> UserPermissions { get; set; } = [];
+    public bool PermissionsLoaded { get; set; }
     public long? TenantId { get; set; }
     public string? TenantName { get; set; }
     public string? TenantStatus { get; set; }
@@ -101,6 +103,9 @@ public sealed class AppSettingsStore
         Value.UserName = response.User.Name;
         Value.UserEmail = response.User.Email;
         Value.UserRole = response.User.Role;
+        // Daftar permission dari API login dipakai untuk menyembunyikan menu.
+        Value.UserPermissions = response.User.Permissions ?? [];
+        Value.PermissionsLoaded = true;
         Value.TenantId = response.Tenant?.Id;
         Value.TenantName = response.Tenant?.Name;
         Value.TenantStatus = response.Tenant?.Status;
@@ -113,6 +118,8 @@ public sealed class AppSettingsStore
     public void ClearSession()
     {
         Value.Token = null;
+        Value.UserPermissions = [];
+        Value.PermissionsLoaded = false;
         Save();
     }
 

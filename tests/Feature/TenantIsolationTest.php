@@ -69,12 +69,17 @@ class TenantIsolationTest extends TestCase
     {
         [, $owner] = $this->tenantWithOwner('Tenant D', 'owner.d@test.local');
 
-        $this->postJson('/api/v1/login', [
+        $response = $this->postJson('/api/v1/login', [
             'email' => $owner->email,
             'password' => 'password123',
         ])
             ->assertOk()
             ->assertJsonPath('user.role', 'OWNER')
             ->assertJsonPath('user.roles.0', 'Owner');
+
+        // Desktop memakai daftar permission ini untuk menyembunyikan menu.
+        $this->assertContains('pos.access', $response->json('user.permissions'));
+        $this->assertContains('products.edit', $response->json('user.permissions'));
+        $this->assertNotContains('tenants.view', $response->json('user.permissions'));
     }
 }

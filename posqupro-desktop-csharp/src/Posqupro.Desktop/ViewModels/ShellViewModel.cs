@@ -341,42 +341,52 @@ public sealed class ShellViewModel : ViewModelBase
         var role = MapRole(AppServices.Settings.Value.UserRole);
         bool Allowed(params string[] roles) => roles.Length == 0 || roles.Contains(role);
 
+        // Permission dari API login menyembunyikan menu yang tidak boleh diakses.
+        // Sesi lama tanpa daftar permission tetap memakai gating role saja.
+        var permissions = AppServices.Settings.Value.UserPermissions;
+        var enforcePermissions = AppServices.Settings.Value.PermissionsLoaded;
+        bool HasPermission(string? permission) =>
+            !enforcePermissions ||
+            string.IsNullOrWhiteSpace(permission) ||
+            permissions.Contains(permission, StringComparer.OrdinalIgnoreCase);
+
         var items = new List<NavItem>
         {
             new() { Key = "dashboard", Label = "Dashboard", Section = "UTAMA", Glyph = "\uE80F", Shortcut = "F1" },
-            new() { Key = "pos", Label = "POS / Kasir", Section = "UTAMA", Glyph = "\uE7BF", Shortcut = "F2", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos" },
-            new() { Key = "parked", Label = "Transaksi Tertunda", Section = "UTAMA", Glyph = "\uE769", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos" },
+            new() { Key = "pos", Label = "POS / Kasir", Section = "UTAMA", Glyph = "\uE7BF", Shortcut = "F2", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos", Permission = "pos.access" },
+            new() { Key = "parked", Label = "Transaksi Tertunda", Section = "UTAMA", Glyph = "\uE769", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos", Permission = "pos.access" },
 
-            new() { Key = "transactions", Label = "Riwayat Transaksi", Section = "PENJUALAN", Glyph = "\uE8A5", Shortcut = "F4", Roles = ["Super Admin", "Admin", "Finance"], Feature = "pos" },
-            new() { Key = "payments", Label = "Pembayaran", Section = "PENJUALAN", Glyph = "\uE8C7", Roles = ["Super Admin", "Admin", "Cashier", "Finance"], Feature = "pos" },
-            new() { Key = "customers", Label = "Pelanggan", Section = "PENJUALAN", Glyph = "\uE716", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "customers" },
-            new() { Key = "register", Label = "Kas & Shift", Section = "PENJUALAN", Glyph = "\uE8EF", Shortcut = "F9", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos" },
+            new() { Key = "transactions", Label = "Riwayat Transaksi", Section = "PENJUALAN", Glyph = "\uE8A5", Shortcut = "F4", Roles = ["Super Admin", "Admin", "Finance"], Feature = "pos", Permission = "transactions.view" },
+            new() { Key = "payments", Label = "Pembayaran", Section = "PENJUALAN", Glyph = "\uE8C7", Roles = ["Super Admin", "Admin", "Cashier", "Finance"], Feature = "pos", Permission = "payments.view" },
+            new() { Key = "customers", Label = "Pelanggan", Section = "PENJUALAN", Glyph = "\uE716", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "customers", Permission = "customers.view" },
+            new() { Key = "register", Label = "Kas & Shift", Section = "PENJUALAN", Glyph = "\uE8EF", Shortcut = "F9", Roles = ["Super Admin", "Admin", "Cashier"], Feature = "pos", Permission = "pos.access" },
 
-            new() { Key = "products", Label = "Produk", Section = "INVENTORI", Glyph = "\uE7B8", Roles = ["Super Admin", "Admin", "Warehouse Manager", "Cashier"], Feature = "products" },
-            new() { Key = "categories", Label = "Kategori", Section = "INVENTORI", Glyph = "\uE8EC", Roles = ["Super Admin", "Admin", "Warehouse Manager"] },
-            new() { Key = "units", Label = "Satuan", Section = "INVENTORI", Glyph = "\uE9D2", Roles = ["Super Admin", "Admin", "Warehouse Manager"] },
-            new() { Key = "inventory", Label = "Inventory", Section = "INVENTORI", Glyph = "\uE7B8", Shortcut = "F5", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "inventory" },
+            new() { Key = "products", Label = "Produk", Section = "INVENTORI", Glyph = "\uE7B8", Roles = ["Super Admin", "Admin", "Warehouse Manager", "Cashier"], Feature = "products", Permission = "products.view" },
+            new() { Key = "categories", Label = "Kategori", Section = "INVENTORI", Glyph = "\uE8EC", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Permission = "categories.view" },
+            new() { Key = "units", Label = "Satuan", Section = "INVENTORI", Glyph = "\uE9D2", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Permission = "unit-quantities.view" },
+            new() { Key = "inventory", Label = "Inventory", Section = "INVENTORI", Glyph = "\uE7B8", Shortcut = "F5", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "inventory", Permission = "inventory.view" },
             new() { Key = "warehouses", Label = "Gudang", Section = "INVENTORI", Glyph = "\uE80F", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "multi_branch" },
             new() { Key = "purchase-orders", Label = "Purchase Order", Section = "INVENTORI", Glyph = "\uE7BF", Shortcut = "F7", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "purchase_orders" },
             new() { Key = "stock-counts", Label = "Stock Opname", Section = "INVENTORI", Glyph = "\uE9F9", Shortcut = "F8", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "stock_counts" },
-            new() { Key = "suppliers", Label = "Supplier", Section = "INVENTORI", Glyph = "\uE716", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "suppliers" },
+            new() { Key = "suppliers", Label = "Supplier", Section = "INVENTORI", Glyph = "\uE716", Roles = ["Super Admin", "Admin", "Warehouse Manager"], Feature = "suppliers", Permission = "suppliers.view" },
 
-            new() { Key = "reports", Label = "Laporan & Analitik", Section = "KEUANGAN", Glyph = "\uE9D2", Shortcut = "F6", Roles = ["Super Admin", "Admin", "Finance"], Feature = "reports" },
-            new() { Key = "expenses", Label = "Pengeluaran", Section = "KEUANGAN", Glyph = "\uE8EF", Roles = ["Super Admin", "Admin", "Finance"], Feature = "expenses" },
-            new() { Key = "taxes", Label = "Pajak", Section = "KEUANGAN", Glyph = "\uE8EC", Roles = ["Super Admin", "Admin", "Finance"], Feature = "products" },
+            new() { Key = "reports", Label = "Laporan & Analitik", Section = "KEUANGAN", Glyph = "\uE9D2", Shortcut = "F6", Roles = ["Super Admin", "Admin", "Finance"], Feature = "reports", Permission = "reports.view" },
+            new() { Key = "expenses", Label = "Pengeluaran", Section = "KEUANGAN", Glyph = "\uE8EF", Roles = ["Super Admin", "Admin", "Finance"], Feature = "expenses", Permission = "expenses.view" },
+            new() { Key = "taxes", Label = "Pajak", Section = "KEUANGAN", Glyph = "\uE8EC", Roles = ["Super Admin", "Admin", "Finance"], Feature = "products", Permission = "taxes.view" },
 
             new() { Key = "branches", Label = "Cabang", Section = "ADMINISTRASI", Glyph = "\uE80F", Roles = ["Super Admin", "Admin"], Feature = "multi_branch" },
-            new() { Key = "tenants", Label = "Tenant", Section = "ADMINISTRASI", Glyph = "\uE80F", Roles = ["Super Admin", "Admin"] },
-            new() { Key = "users", Label = "Pengguna & RBAC", Section = "ADMINISTRASI", Glyph = "\uE716", Roles = ["Super Admin", "Admin"], Feature = "users" },
-            new() { Key = "activity-logs", Label = "Log Aktivitas", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin", "Admin", "Finance"], Feature = "reports" },
-            new() { Key = "plans", Label = "Paket Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin"] },
-            new() { Key = "invoices", Label = "Invoice SaaS", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin"] },
-            new() { Key = "subscription", Label = "Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin", "Admin"] },
-            new() { Key = "settings", Label = "Pengaturan", Section = "ADMINISTRASI", Glyph = "\uE713", Shortcut = "F10", Roles = ["Super Admin", "Admin"] },
+            new() { Key = "tenants", Label = "Tenant", Section = "ADMINISTRASI", Glyph = "\uE80F", Roles = ["Super Admin", "Admin"], Permission = "tenants.view" },
+            new() { Key = "users", Label = "Pengguna & RBAC", Section = "ADMINISTRASI", Glyph = "\uE716", Roles = ["Super Admin", "Admin"], Feature = "users", Permission = "users.view" },
+            new() { Key = "activity-logs", Label = "Log Aktivitas", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin", "Admin", "Finance"], Feature = "reports", Permission = "reports.view" },
+            new() { Key = "plans", Label = "Paket Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin"], Permission = "plans.view" },
+            new() { Key = "invoices", Label = "Invoice SaaS", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin"], Permission = "invoices.view" },
+            new() { Key = "subscription", Label = "Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin", "Admin"], Permission = "billing.view" },
+            new() { Key = "settings", Label = "Pengaturan", Section = "ADMINISTRASI", Glyph = "\uE713", Shortcut = "F10", Roles = ["Super Admin", "Admin"], Permission = "settings.view" },
             new() { Key = "sync", Label = "Sinkronisasi", Section = "ADMINISTRASI", Glyph = "\uE895" },
         };
 
         var allowed = items.Where(item => Allowed(item.Roles)
+            && HasPermission(item.Permission)
             && AppServices.Subscription.HasFeature(item.Feature)).ToList();
 
         // Trial/paket berakhir: tetap izinkan halaman langganan dan sinkronisasi
