@@ -113,6 +113,45 @@ class SuperAdminManagementTest extends TestCase
         $this->assertTrue((bool) $plan->is_active);
     }
 
+    public function test_super_admin_can_create_a_plan_with_the_same_name_through_the_api(): void
+    {
+        $this->plan(['name' => 'Paket Toko', 'slug' => 'paket-toko']);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/v1/plans', [
+                'name' => 'Paket Toko',
+                'price' => 75000,
+                'max_users' => 3,
+                'max_products' => 100,
+                'max_branches' => 1,
+                'features' => ['pos'],
+                'is_active' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('slug', 'paket-toko-2');
+    }
+
+    public function test_super_admin_can_change_a_plan_slug_through_the_api(): void
+    {
+        $plan = $this->plan();
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->putJson("/api/v1/plans/{$plan->id}", [
+                'name' => 'Bisnis Plus',
+                'slug' => 'bisnis-plus',
+                'price' => 149000,
+                'max_users' => 10,
+                'max_products' => 1000,
+                'max_branches' => 3,
+                'features' => ['pos', 'products'],
+                'is_active' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('slug', 'bisnis-plus');
+
+        $this->assertSame('bisnis-plus', $plan->refresh()->slug);
+    }
+
     public function test_super_admin_can_create_a_plan_with_the_same_name(): void
     {
         $this->plan(['name' => 'Paket Toko', 'slug' => 'paket-toko']);

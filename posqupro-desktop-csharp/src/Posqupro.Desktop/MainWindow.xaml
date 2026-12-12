@@ -53,6 +53,9 @@
         <DataTemplate DataType="{x:Type vm:SubscriptionViewModel}">
             <views:SubscriptionView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PlansViewModel}">
+            <views:PlansView />
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
