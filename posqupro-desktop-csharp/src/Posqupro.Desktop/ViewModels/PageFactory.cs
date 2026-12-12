@@ -11,6 +11,7 @@ public static class PageFactory
         "pos" => ("POS / Kasir", new PosViewModel(shell)),
         "parked" => ("Transaksi Tertunda", new ParkedViewModel(shell)),
         "transactions" => ("Riwayat Transaksi", new TransactionsViewModel()),
+        "payments" => ("Pembayaran", new PaymentsViewModel()),
         "customers" => ("Pelanggan", new CrudViewModel(CrudCatalog.Customers(), shell)),
         "register" => ("Kas & Shift", new RegisterViewModel()),
         "products" => ("Produk", new CrudViewModel(CrudCatalog.Products(), shell)),
