@@ -370,6 +370,7 @@ public sealed class ShellViewModel : ViewModelBase
             new() { Key = "users", Label = "Pengguna & RBAC", Section = "ADMINISTRASI", Glyph = "\uE716", Roles = ["Super Admin", "Admin"], Feature = "users" },
             new() { Key = "activity-logs", Label = "Log Aktivitas", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin", "Admin", "Finance"], Feature = "reports" },
             new() { Key = "plans", Label = "Paket Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin"] },
+            new() { Key = "invoices", Label = "Invoice SaaS", Section = "ADMINISTRASI", Glyph = "\uE8A5", Roles = ["Super Admin"] },
             new() { Key = "subscription", Label = "Langganan", Section = "ADMINISTRASI", Glyph = "\uE8C7", Roles = ["Super Admin", "Admin"] },
             new() { Key = "settings", Label = "Pengaturan", Section = "ADMINISTRASI", Glyph = "\uE713", Shortcut = "F10", Roles = ["Super Admin", "Admin"] },
             new() { Key = "sync", Label = "Sinkronisasi", Section = "ADMINISTRASI", Glyph = "\uE895" },

@@ -198,6 +198,77 @@ class SuperAdminManagementTest extends TestCase
         $this->actingAs($this->superAdmin())->get('/expenses')->assertOk();
     }
 
+    public function test_super_admin_can_update_an_invoice_through_the_api(): void
+    {
+        $plan = $this->plan();
+        $tenant = Tenant::create(['name' => 'Toko API', 'status' => 'trial']);
+        $invoice = Invoice::create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $plan->id,
+            'subtotal' => 99000,
+            'tax_amount' => 10890,
+            'total' => 109890,
+            'status' => 'pending',
+            'issued_at' => now(),
+            'due_at' => now()->addDays(7),
+        ]);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->putJson("/api/v1/invoices/{$invoice->id}", [
+                'amount' => 150000,
+                'status' => 'pending',
+                'due_at' => now()->addDays(10)->toDateString(),
+                'notes' => 'Direvisi dari desktop',
+            ])
+            ->assertOk()
+            ->assertJsonPath('notes', 'Direvisi dari desktop');
+
+        $invoice->refresh();
+        $this->assertSame('150000.00', (string) $invoice->subtotal);
+        $this->assertSame('16500.00', (string) $invoice->tax_amount);
+        $this->assertSame('166500.00', (string) $invoice->total);
+    }
+
+    public function test_invoice_index_returns_billing_stats(): void
+    {
+        $plan = $this->plan();
+        $tenant = Tenant::create(['name' => 'Toko Statistik', 'status' => 'trial']);
+
+        Invoice::create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $plan->id,
+            'subtotal' => 100000,
+            'tax_amount' => 11000,
+            'total' => 111000,
+            'status' => 'paid',
+            'issued_at' => now(),
+            'due_at' => now()->addDays(7),
+            'paid_at' => now(),
+        ]);
+
+        Invoice::create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $plan->id,
+            'subtotal' => 50000,
+            'tax_amount' => 5500,
+            'total' => 55500,
+            'status' => 'pending',
+            'issued_at' => now(),
+            'due_at' => now()->addDays(3),
+        ]);
+
+        $response = $this->actingAs($this->superAdmin(), 'sanctum')
+            ->getJson('/api/v1/invoices')
+            ->assertOk();
+
+        $this->assertSame(2, $response->json('stats.total'));
+        $this->assertSame(1, $response->json('stats.paid'));
+        $this->assertSame(1, $response->json('stats.pending'));
+        $this->assertSame(0, $response->json('stats.overdue'));
+        $this->assertEqualsWithDelta(111000, $response->json('stats.total_revenue'), 0.01);
+        $this->assertEqualsWithDelta(55500, $response->json('stats.outstanding'), 0.01);
+    }
+
     public function test_super_admin_can_mark_an_invoice_as_paid(): void
     {
         $plan = $this->plan();

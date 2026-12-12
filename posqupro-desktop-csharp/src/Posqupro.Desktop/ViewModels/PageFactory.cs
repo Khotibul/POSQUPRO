@@ -30,6 +30,7 @@ public static class PageFactory
         "users" => ("Pengguna & RBAC", new CrudViewModel(CrudCatalog.Users(), shell)),
         "activity-logs" => ("Log Aktivitas", new CrudViewModel(CrudCatalog.ActivityLogs(), shell)),
         "plans" => ("Paket Langganan", new PlansViewModel()),
+        "invoices" => ("Invoice SaaS", new SaaSInvoicesViewModel()),
         "subscription" => ("Langganan", new SubscriptionViewModel()),
         "settings" => ("Pengaturan", new SettingsViewModel(shell)),
         "sync" => ("Sinkronisasi", new SyncViewModel()),

@@ -21,7 +21,16 @@ class InvoiceController extends Controller
             ->latest()
             ->paginate(15);
 
-        return $invoices;
+        $stats = [
+            'total' => Invoice::count(),
+            'paid' => Invoice::where('status', 'paid')->count(),
+            'pending' => Invoice::where('status', 'pending')->count(),
+            'overdue' => Invoice::where('status', 'pending')->where('due_at', '<', now())->count(),
+            'total_revenue' => (float) Invoice::where('status', 'paid')->sum('total'),
+            'outstanding' => (float) Invoice::where('status', 'pending')->sum('total'),
+        ];
+
+        return array_merge($invoices->toArray(), ['stats' => $stats]);
     }
 
     public function store(Request $request)
@@ -58,6 +67,38 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         return $invoice->load(['tenant', 'plan']);
+    }
+
+    public function update(Request $request, Invoice $invoice)
+    {
+        $validated = $request->validate([
+            'plan_id' => 'sometimes|nullable|exists:plans,id',
+            'amount' => 'required|numeric|min:0',
+            'status' => 'required|in:draft,pending,paid,overdue,cancelled',
+            'due_at' => 'nullable|date',
+            'notes' => 'nullable|string',
+        ]);
+
+        $wasPaid = $invoice->status === 'paid';
+        $subtotal = (float) $validated['amount'];
+        $taxAmount = round($subtotal * 0.11, 2);
+
+        $invoice->update([
+            'plan_id' => $validated['plan_id'] ?? $invoice->plan_id,
+            'subtotal' => $subtotal,
+            'tax_amount' => $taxAmount,
+            'total' => $subtotal + $taxAmount,
+            'status' => $validated['status'],
+            'due_at' => $validated['due_at'] ?? null,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        // Mengubah status menjadi lunas ikut mengaktifkan/memperpanjang langganan.
+        if ($validated['status'] === 'paid' && ! $wasPaid) {
+            app(SubscriptionService::class)->markInvoicePaid($invoice);
+        }
+
+        return $invoice->fresh(['tenant', 'plan']);
     }
 
     public function markPaid(Invoice $invoice)

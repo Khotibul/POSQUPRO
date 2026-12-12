@@ -56,6 +56,9 @@
         <DataTemplate DataType="{x:Type vm:PlansViewModel}">
             <views:PlansView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SaaSInvoicesViewModel}">
+            <views:SaaSInvoicesView />
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>

@@ -325,7 +325,7 @@ Route::name('api.')->group(function () {
             Route::post('tenants/{tenant}/suspend', [TenantController::class, 'suspend']);
             Route::post('tenants/{tenant}/activate', [TenantController::class, 'activate']);
             Route::apiResource('plans', PlanController::class);
-            Route::apiResource('invoices', InvoiceController::class)->except(['update']);
+            Route::apiResource('invoices', InvoiceController::class);
             Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'markPaid']);
         });
     });
