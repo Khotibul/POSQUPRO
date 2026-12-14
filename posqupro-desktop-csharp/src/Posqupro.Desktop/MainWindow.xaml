@@ -176,7 +176,7 @@
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <Border Width="4" Height="20" CornerRadius="2" Margin="0,0,10,0"
-                                    Background="{StaticResource SignalGreen}" VerticalAlignment="Center" />
+                                    Background="{StaticResource AccentGradient}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource PageTitle}" FontSize="20" />
                         </StackPanel>
                         <TextBlock Text="{Binding LastSyncLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0" />
