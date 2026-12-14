@@ -255,7 +255,7 @@ async function generateLabelPhoto() {
             v-model="search"
             type="text"
             placeholder="Cari produk (nama/SKU/barcode)..."
-            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             @keydown.enter="router.get('/products', { search: search, category_id: categoryFilter, type: typeFilter })"
           />
         </div>
@@ -300,7 +300,7 @@ async function generateLabelPhoto() {
           <Input v-model="form.description" type="textarea" label="Deskripsi" placeholder="Deskripsi produk" rows="3" />
         </div>
         <div class="md:col-span-2 flex items-center gap-2">
-          <input type="checkbox" v-model="form.is_active" id="is_active" class="w-4 h-4 text-indigo-600 rounded" />
+          <input type="checkbox" v-model="form.is_active" id="is_active" class="w-4 h-4 text-emerald-600 rounded" />
           <label for="is_active" class="text-sm text-gray-700">Aktif</label>
         </div>
       </div>

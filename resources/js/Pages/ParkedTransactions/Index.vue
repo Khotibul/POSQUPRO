@@ -93,7 +93,7 @@ const filteredData = computed(() =>
             v-model="search"
             type="text"
             placeholder="Cari invoice, pelanggan..."
-            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
         </div>
       </div>
@@ -170,7 +170,7 @@ const filteredData = computed(() =>
           <div class="col-span-2"></div>
           <div class="col-span-2 font-bold text-lg">
             <p class="text-sm text-muted-foreground">Total</p>
-            <p class="text-indigo-600">Rp {{ Number(selectedPark.total).toLocaleString('id-ID') }}</p>
+            <p class="text-emerald-600">Rp {{ Number(selectedPark.total).toLocaleString('id-ID') }}</p>
           </div>
         </div>
       </div>

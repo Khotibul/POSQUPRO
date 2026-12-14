@@ -78,7 +78,7 @@ function selectAll() {
         <thead class="bg-gray-50">
           <tr>
             <th v-if="selectable" class="px-4 py-3 text-center">
-              <input type="checkbox" :checked="localSelected.length === sortedData.length && sortedData.length > 0" :indeterminate="localSelected.length > 0 && localSelected.length < sortedData.length" @change="selectAll" class="w-4 h-4 text-indigo-600 rounded" />
+              <input type="checkbox" :checked="localSelected.length === sortedData.length && sortedData.length > 0" :indeterminate="localSelected.length > 0 && localSelected.length < sortedData.length" @change="selectAll" class="w-4 h-4 text-emerald-600 rounded" />
             </th>
             <th v-for="col in props.columns" :key="col.key"
               :class="['px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider', col.align ? `text-${col.align}` : '', col.sortable ? 'cursor-pointer hover:bg-gray-100 select-none' : '']"
@@ -101,10 +101,10 @@ function selectAll() {
             <td :colspan="props.columns.length + (props.selectable ? 1 : 0) + (props.actions.length ? 1 : 0)" class="px-4 py-8 text-center text-gray-500">{{ props.emptyMessage }}</td>
           </tr>
           <tr v-for="row in sortedData" :key="row[props.rowKey]"
-            :class="['transition-colors', props.hoverable ? 'hover:bg-gray-50' : '', isSelected(row) ? 'bg-indigo-50' : '']"
+            :class="['transition-colors', props.hoverable ? 'hover:bg-gray-50' : '', isSelected(row) ? 'bg-emerald-50' : '']"
           >
             <td v-if="props.selectable" class="px-4 py-3 text-center">
-              <input type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" @click.stop class="w-4 h-4 text-indigo-600 rounded" />
+              <input type="checkbox" :checked="isSelected(row)" @change="toggleRow(row)" @click.stop class="w-4 h-4 text-emerald-600 rounded" />
             </td>
             <td v-for="col in props.columns" :key="col.key" class="px-4 py-3 text-sm text-gray-900" :class="col.align ? `text-${col.align}` : ''">
               <span v-if="col.render" v-html="col.render(row, col)"></span>

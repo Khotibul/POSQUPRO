@@ -166,7 +166,7 @@ const form = ref({
             v-model="search"
             type="text"
             placeholder="Cari PO number..."
-            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
         </div>
         <Select v-model="statusFilter" :options="[{value:'',label:'Semua'},{value:'draft',label:'Draft'},{value:'ordered',label:'Ordered'},{value:'partial',label:'Partial'},{value:'received',label:'Received'},{value:'cancelled',label:'Cancelled'}]" placeholder="Status" class="w-36" />

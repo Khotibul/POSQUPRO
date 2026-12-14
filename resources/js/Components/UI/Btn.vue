@@ -5,11 +5,11 @@
     :class="[
       'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed',
       {
-        'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500': variant === 'primary',
+        'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-500': variant === 'primary',
         'bg-gray-100 text-gray-900 hover:bg-gray-200 focus:ring-gray-500': variant === 'secondary',
         'bg-red-600 text-white hover:bg-red-700 focus:ring-red-500': variant === 'danger',
         'text-gray-700 hover:bg-gray-100 focus:ring-gray-500': variant === 'ghost',
-        'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-indigo-500': variant === 'outline',
+        'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-emerald-500': variant === 'outline',
       },
       {
         'px-3 py-1.5 text-sm gap-1.5': size === 'sm',

@@ -85,7 +85,7 @@ function confirmDelete(s) {
       <div class="flex gap-3 mb-4">
         <div class="flex-1 relative">
           <MagnifyingGlassIcon class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input v-model="search" type="text" placeholder="Cari nama, email, telepon..." class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input v-model="search" type="text" placeholder="Cari nama, email, telepon..." class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <Button @click="openCreate"><PlusIcon class="w-4 h-4" /> Tambah Supplier</Button>
       </div>
@@ -113,7 +113,7 @@ function confirmDelete(s) {
         <Input v-model="form.phone" label="Telepon" />
         <Input v-model="form.address" type="textarea" label="Alamat" rows="2" class="md:col-span-2" />
         <div class="md:col-span-2 flex items-center gap-2">
-          <input type="checkbox" v-model="form.is_active" id="supp_active" class="w-4 h-4 text-indigo-600 rounded" />
+          <input type="checkbox" v-model="form.is_active" id="supp_active" class="w-4 h-4 text-emerald-600 rounded" />
           <label for="supp_active" class="text-sm">Aktif</label>
         </div>
       </div>

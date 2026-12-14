@@ -117,11 +117,11 @@ const form = ref({ register_id: '', opening_float: 0, notes: '' })
     </template>
 
     <!-- Current Session Banner -->
-    <Card v-if="props.currentSession" class="mb-6 bg-indigo-50 border-indigo-100">
+    <Card v-if="props.currentSession" class="mb-6 bg-emerald-50 border-emerald-100">
       <div class="flex items-center justify-between">
         <div>
-          <p class="font-semibold text-indigo-800">Sesi Aktif: {{ props.currentSession.register?.name }}</p>
-          <p class="text-sm text-indigo-600">
+          <p class="font-semibold text-emerald-800">Sesi Aktif: {{ props.currentSession.register?.name }}</p>
+          <p class="text-sm text-emerald-600">
             Kasir: {{ props.currentSession.user?.name }} | Float: Rp {{ Number(props.currentSession.opening_float).toLocaleString('id-ID') }} | Dibuka: {{ new Date(props.currentSession.opened_at).toLocaleString('id-ID') }}
           </p>
         </div>
@@ -137,7 +137,7 @@ const form = ref({ register_id: '', opening_float: 0, notes: '' })
             v-model="search"
             type="text"
             placeholder="Cari register..."
-            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           />
         </div>
         <Button @click="openCreate"><PlusIcon class="w-4 h-4" /> Tambah Register</Button>
@@ -168,7 +168,7 @@ const form = ref({ register_id: '', opening_float: 0, notes: '' })
           <div class="grid grid-cols-2 gap-4 text-sm">
             <div><p class="text-muted-foreground">Opening Float</p><p class="font-semibold">Rp {{ Number(closingSession?.opening_float || 0).toLocaleString('id-ID') }}</p></div>
             <div><p class="text-muted-foreground">Estimated Cash Sales</p><p class="font-semibold">Rp {{ Number(closingSession?.expected_cash || 0).toLocaleString('id-ID') }}</p></div>
-            <div><p class="text-muted-foreground">Expected Total Cash</p><p class="font-semibold text-indigo-600">Rp {{ Number((closingSession?.opening_float || 0) + (closingSession?.expected_cash || 0)).toLocaleString('id-ID') }}</p></div>
+            <div><p class="text-muted-foreground">Expected Total Cash</p><p class="font-semibold text-emerald-600">Rp {{ Number((closingSession?.opening_float || 0) + (closingSession?.expected_cash || 0)).toLocaleString('id-ID') }}</p></div>
           </div>
         </div>
         <Input v-model.number="closeForm.actual_cash" type="number" min="0" step="1000" label="Aktual Cash di Laci (Rp) *" required placeholder="Masukkan jumlah uang fisik" />
@@ -188,7 +188,7 @@ const form = ref({ register_id: '', opening_float: 0, notes: '' })
           <Input v-model="newRegister.code" label="Kode (Unik) *" required placeholder="Contoh: REG-001" />
           <Input v-model="newRegister.description" type="textarea" label="Deskripsi" rows="2" />
           <div class="flex items-center gap-2">
-            <input type="checkbox" v-model="newRegister.is_active" id="reg_active" class="w-4 h-4 text-indigo-600 rounded" />
+            <input type="checkbox" v-model="newRegister.is_active" id="reg_active" class="w-4 h-4 text-emerald-600 rounded" />
             <label for="reg_active" class="text-sm">Aktif</label>
           </div>
           <div class="flex gap-2 pt-4">

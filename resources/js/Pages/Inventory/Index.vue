@@ -146,7 +146,7 @@ async function saveAdjustment() {
       </Card>
       <Card>
         <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center"><ArrowUpTrayIcon class="w-6 h-6 text-indigo-600" /></div>
+          <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center"><ArrowUpTrayIcon class="w-6 h-6 text-emerald-600" /></div>
           <div><p class="text-sm text-muted-foreground">Nilai Stok (Jual)</p><p class="text-2xl font-bold">Rp {{ Number(totalSellValue).toLocaleString('id-ID') }}</p></div>
         </div>
       </Card>

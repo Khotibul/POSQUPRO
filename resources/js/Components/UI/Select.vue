@@ -51,16 +51,16 @@ const filteredOptions = computed(() => props.options.filter(o =>
     </label>
     <div class="relative">
       <div
-        class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white cursor-pointer hover:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-500 transition-colors disabled:bg-gray-50"
+        class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white cursor-pointer hover:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-500 transition-colors disabled:bg-gray-50"
         :class="error ? 'border-red-300' : ''"
         @click="toggle"
       >
         <div class="flex items-center justify-between">
           <div class="flex-1 flex flex-wrap gap-1.5 min-h-[38px] items-center">
             <span v-if="multiple && Array.isArray(modelValue) && modelValue.length > 0" class="flex flex-wrap gap-1.5">
-              <span v-for="opt in selectedOption" :key="opt.value" class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-700">
+              <span v-for="opt in selectedOption" :key="opt.value" class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-emerald-100 text-emerald-700">
                 {{ opt.label }}
-                <button type="button" @click.stop="select(opt)" class="ml-1 hover:text-indigo-900">×</button>
+                <button type="button" @click.stop="select(opt)" class="ml-1 hover:text-emerald-900">×</button>
               </span>
             </span>
             <span v-else-if="!multiple && selectedOption" class="text-gray-900">{{ selectedOption.label }}</span>
@@ -76,11 +76,11 @@ const filteredOptions = computed(() => props.options.filter(o =>
         <input v-if="searchable" type="text" v-model="searchQuery" placeholder="Cari..." class="w-full px-3 py-2 border-b border-gray-100 focus:outline-none" @click.stop />
         <div class="py-1 max-h-[300px] overflow-auto">
           <div v-for="opt in filteredOptions" :key="opt.value"
-            class="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center gap-2"
+            class="px-3 py-2 hover:bg-emerald-50 cursor-pointer flex items-center gap-2"
             :class="{ 'opacity-50': opt.disabled }"
             @click="select(opt)"
           >
-            <input v-if="multiple" type="checkbox" :checked="(modelValue || []).includes(opt.value)" class="w-4 h-4 text-indigo-600 rounded" />
+            <input v-if="multiple" type="checkbox" :checked="(modelValue || []).includes(opt.value)" class="w-4 h-4 text-emerald-600 rounded" />
             <span :class="opt.disabled ? 'text-gray-400' : 'text-gray-900'">{{ opt.label }}</span>
           </div>
           <div v-if="filteredOptions.length === 0" class="px-3 py-2 text-gray-500 text-center">Tidak ada opsi</div>

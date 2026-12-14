@@ -14,7 +14,7 @@ const variantClasses = {
   warning: 'bg-yellow-100 text-yellow-700',
   danger: 'bg-red-100 text-red-700',
   info: 'bg-blue-100 text-blue-700',
-  primary: 'bg-indigo-100 text-indigo-700',
+  primary: 'bg-emerald-100 text-emerald-700',
 }
 
 const sizeClasses = {
@@ -29,7 +29,7 @@ const dotColors = {
   warning: 'bg-yellow-500',
   danger: 'bg-red-500',
   info: 'bg-blue-500',
-  primary: 'bg-indigo-500',
+  primary: 'bg-emerald-500',
 }
 </script>
 <template>

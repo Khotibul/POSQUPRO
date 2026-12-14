@@ -59,6 +59,9 @@ function handleClose() {
     ]"
     aria-label="Sidebar navigation"
   >
+    <!-- Brand accent line -->
+    <div class="h-1 w-full brand-gradient flex-shrink-0" aria-hidden="true"></div>
+
     <!-- Logo + Close Button -->
     <div class="flex items-center justify-between h-14 sm:h-16 px-4 border-b border-border bg-card flex-shrink-0">
       <div class="flex items-center gap-2" v-if="!showCollapsed">
@@ -84,7 +87,7 @@ function handleClose() {
         <Link
           :href="item.route"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-          :class="{ 'bg-primary text-primary-foreground hover:bg-primary/90': $page.url.startsWith(item.route) }"
+          :class="{ 'brand-gradient text-white shadow-sm shadow-primary/25 hover:opacity-95': $page.url.startsWith(item.route) }"
         >
           <component :is="iconMap[item.icon]" class="w-5 h-5 flex-shrink-0" />
           <span>{{ item.label }}</span>
@@ -99,7 +102,7 @@ function handleClose() {
         <Link
           :href="item.route"
           class="flex items-center justify-center px-3 py-2.5 rounded-lg text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors relative group"
-          :class="{ 'bg-primary text-primary-foreground': $page.url.startsWith(item.route) }"
+          :class="{ 'brand-gradient text-white shadow-sm shadow-primary/25': $page.url.startsWith(item.route) }"
           :title="item.label"
         >
           <component :is="iconMap[item.icon]" class="w-5 h-5" />

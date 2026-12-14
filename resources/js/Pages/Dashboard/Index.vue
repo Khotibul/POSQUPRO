@@ -38,12 +38,12 @@ const props = defineProps({
 const statsCards = [
   { label: 'Hari Ini', value: 'today_revenue', icon: CurrencyDollarIcon, color: 'text-green-600', bg: 'bg-green-50 dark:bg-green-950', format: 'currency' },
   { label: 'Transaksi', value: 'today_transactions', icon: CreditCardIcon, color: 'text-blue-600', bg: 'bg-blue-50 dark:bg-blue-950', format: 'number' },
-  { label: 'Bulan Ini', value: 'month_revenue', icon: ArrowTrendingUpIcon, color: 'text-indigo-600', bg: 'bg-indigo-50 dark:bg-indigo-950', format: 'currency' },
+  { label: 'Bulan Ini', value: 'month_revenue', icon: ArrowTrendingUpIcon, color: 'text-emerald-600', bg: 'bg-emerald-50 dark:bg-emerald-950', format: 'currency' },
   { label: 'Stok Rendah', value: 'low_stock_count', icon: ExclamationTriangleIcon, color: 'text-red-600', bg: 'bg-red-50 dark:bg-red-950', format: 'number' },
 ]
 
 const quickActions = [
-  { label: 'POS', route: '/pos', icon: CreditCardIcon, color: 'bg-indigo-100 text-indigo-600', roles: ['Cashier', 'Super Admin', 'Admin'] },
+  { label: 'POS', route: '/pos', icon: CreditCardIcon, color: 'bg-emerald-100 text-emerald-600', roles: ['Cashier', 'Super Admin', 'Admin'] },
   { label: 'Produk', route: '/products/create', icon: CubeIcon, color: 'bg-green-100 text-green-600', roles: ['Warehouse Manager', 'Super Admin', 'Admin'] },
   { label: 'Stok Opname', route: '/stock-counts', icon: ClipboardDocumentListIcon, color: 'bg-yellow-100 text-yellow-600', roles: ['Warehouse Manager', 'Super Admin', 'Admin'] },
   { label: 'PO', route: '/purchase-orders', icon: ShoppingBagIcon, color: 'bg-purple-100 text-purple-600', roles: ['Warehouse Manager', 'Super Admin', 'Admin'] },
@@ -68,7 +68,7 @@ function formatValue(val, fmt) {
           <h1 class="text-xl sm:text-2xl font-bold text-foreground">Dashboard</h1>
           <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">Selamat datang kembali, {{ user?.name }}</p>
         </div>
-        <span class="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-indigo-100 text-indigo-700 rounded-full">{{ user?.roles?.[0] }}</span>
+        <span class="px-2 sm:px-3 py-1 text-xs sm:text-sm bg-emerald-100 text-emerald-700 rounded-full">{{ user?.roles?.[0] }}</span>
       </div>
     </template>
 
@@ -95,7 +95,7 @@ function formatValue(val, fmt) {
             v-for="action in filteredActions"
             :key="action.label"
             @click="router.visit(action.route)"
-            class="flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border border-border hover:border-indigo-300 hover:bg-accent transition-colors text-center"
+            class="flex flex-col items-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-xl border border-border hover:border-emerald-300 hover:bg-accent transition-colors text-center"
           >
             <div :class="['w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center', action.color]">
               <component :is="action.icon" class="w-4 h-4 sm:w-5 sm:h-5 text-white" />
@@ -114,8 +114,8 @@ function formatValue(val, fmt) {
         <div v-else class="space-y-2 sm:space-y-3">
           <div v-for="tx in recentTransactions.slice(0, 5)" :key="tx.id" class="flex items-center justify-between p-2.5 sm:p-3 rounded-lg hover:bg-muted transition-colors gap-2">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                <CreditCardIcon class="w-4 h-4 text-indigo-600" />
+              <div class="w-8 h-8 bg-emerald-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                <CreditCardIcon class="w-4 h-4 text-emerald-600" />
               </div>
               <div class="min-w-0">
                 <p class="font-medium text-foreground text-sm truncate">{{ tx.invoice_number }}</p>
@@ -127,7 +127,7 @@ function formatValue(val, fmt) {
               <Badge :variant="tx.status === 'completed' ? 'success' : tx.status === 'pending' ? 'warning' : 'danger'" :label="tx.status" size="sm" />
             </div>
           </div>
-          <Link href="/transactions" class="block text-center text-sm text-indigo-600 hover:text-indigo-700 mt-2">Lihat semua →</Link>
+          <Link href="/transactions" class="block text-center text-sm text-emerald-600 hover:text-emerald-700 mt-2">Lihat semua →</Link>
         </div>
       </Card>
     </div>

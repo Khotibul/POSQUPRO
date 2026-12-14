@@ -116,7 +116,7 @@ function activateTenant() {
       </Card>
       <Card>
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center"><CurrencyDollarIcon class="w-5 h-5 text-indigo-600" /></div>
+          <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center"><CurrencyDollarIcon class="w-5 h-5 text-emerald-600" /></div>
           <div><p class="text-xs text-muted-foreground">Paket</p><p class="font-bold">{{ tenant.plan?.name || 'Free' }}</p></div>
         </div>
       </Card>

@@ -65,7 +65,7 @@ function loadReport() {
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <Card>
         <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center"><CurrencyDollarIcon class="w-6 h-6 text-indigo-600" /></div>
+          <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center"><CurrencyDollarIcon class="w-6 h-6 text-emerald-600" /></div>
           <div><p class="text-sm text-muted-foreground">Pendapatan Hari</p><p class="text-2xl font-bold">{{ fc(stats.today_revenue) }}</p></div>
         </div>
       </Card>
@@ -97,7 +97,7 @@ function loadReport() {
         <div v-else class="h-64 flex items-end gap-1 px-2 pb-6 overflow-x-auto">
           <div v-for="d in salesChart" :key="d.date" class="flex-1 min-w-[36px] flex flex-col items-center justify-end h-full">
             <span class="text-[10px] text-muted-foreground mb-1 whitespace-nowrap">{{ fc(d.rev) }}</span>
-            <div class="w-full bg-indigo-500 rounded-t hover:bg-indigo-600 transition-colors cursor-pointer" :style="{ height: (d.rev / maxRev * 100) + '%' }" :title="fc(d.rev)" />
+            <div class="w-full bg-emerald-500 rounded-t hover:bg-emerald-600 transition-colors cursor-pointer" :style="{ height: (d.rev / maxRev * 100) + '%' }" :title="fc(d.rev)" />
             <span class="text-[10px] text-muted-foreground mt-1">{{ new Date(d.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) }}</span>
           </div>
         </div>
@@ -137,7 +137,7 @@ function loadReport() {
         <div v-if="!topProducts.length" class="py-8 text-center text-muted-foreground">Belum ada data</div>
         <div v-else class="space-y-2">
           <div v-for="(p, i) in topProducts.slice(0, 10)" :key="p.product_id || i" class="flex items-center gap-3 p-3 bg-muted rounded-lg">
-            <span class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-bold text-sm">{{ i + 1 }}</span>
+            <span class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center text-emerald-600 font-bold text-sm">{{ i + 1 }}</span>
             <div class="flex-1 min-w-0">
               <p class="font-medium text-sm truncate">{{ p.product?.name || 'Produk #' + p.product_id }}</p>
               <p class="text-xs text-muted-foreground">Terjual: {{ p.qty }}</p>

@@ -40,7 +40,7 @@ const columns = [
   { key: 'name', label: 'Nama', render: (row) => `<strong>${row.name}</strong>` },
   { key: 'email', label: 'Email', width: 200 },
   { key: 'phone', label: 'Telepon', width: 140 },
-  { key: 'roles', label: 'Role', render: (row) => row.roles?.map(r => `<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-700 text-xs rounded mr-1">${r.name}</span>`).join('') || '-' },
+  { key: 'roles', label: 'Role', render: (row) => row.roles?.map(r => `<span class="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 text-xs rounded mr-1">${r.name}</span>`).join('') || '-' },
   { key: 'is_active', label: 'Status', width: 80, align: 'center', render: (row) => row.is_active ? '<span class="text-green-600">● Aktif</span>' : '<span class="text-gray-400">○ Nonaktif</span>' },
   { key: 'last_login_at', label: 'Login Terakhir', width: 160, render: (row) => row.last_login_at ? new Date(row.last_login_at).toLocaleString('id-ID') : '-' },
 ]
@@ -89,7 +89,7 @@ function confirmDelete(u) {
       <div class="flex gap-3 mb-4">
         <div class="flex-1 relative">
           <MagnifyingGlassIcon class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-          <input v-model="search" type="text" placeholder="Cari nama, email..." class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input v-model="search" type="text" placeholder="Cari nama, email..." class="w-full pl-10 pr-4 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
         <Button @click="openCreate"><PlusIcon class="w-4 h-4" /> Tambah User</Button>
       </div>
@@ -117,7 +117,7 @@ function confirmDelete(u) {
         <Input v-model="form.phone" label="Telepon" />
         <Select v-model="form.roles" :options="props.roles.map(r=>({value:r.name,label:r.name}))" multiple label="Roles" />
         <div class="md:col-span-2 flex items-center gap-2">
-          <input type="checkbox" v-model="form.is_active" id="user_active" class="w-4 h-4 text-indigo-600 rounded" />
+          <input type="checkbox" v-model="form.is_active" id="user_active" class="w-4 h-4 text-emerald-600 rounded" />
           <label for="user_active" class="text-sm">Aktif</label>
         </div>
       </div>

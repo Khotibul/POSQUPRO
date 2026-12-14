@@ -24,14 +24,14 @@
                 </nav>
                 <div class="flex items-center gap-2">
                     @auth
-                        <a href="{{ url('/dashboard') }}" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                        <a href="{{ url('/dashboard') }}" class="inline-flex h-9 items-center justify-center rounded-md brand-gradient px-4 py-2 text-sm font-medium text-white hover:opacity-95 transition-opacity">
                             Dashboard
                         </a>
                     @else
                         <a href="{{ url('/login') }}" class="inline-flex h-9 items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
                             Masuk
                         </a>
-                        <a href="{{ route('daftar') }}" class="hidden sm:inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                        <a href="{{ route('daftar') }}" class="hidden sm:inline-flex h-9 items-center justify-center rounded-md brand-gradient px-4 py-2 text-sm font-medium text-white hover:opacity-95 transition-opacity">
                             Daftar Sekarang
                         </a>
                     @endauth
@@ -49,13 +49,13 @@
                     </div>
                     <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
                         POS Modern untuk
-                        <span class="text-primary">UMKM, Retail & Resto</span>
+                        <span class="brand-text-gradient">UMKM, Retail & Resto</span>
                     </h1>
                     <p class="text-base sm:text-lg text-muted-foreground max-w-[600px]">
                         <span class="font-semibold text-foreground">SIMPLE • SMART • SUCCESS</span> — Kelola POS kasir, inventory real-time, laporan analytics, dan multi-cabang dalam satu dashboard yang cepat.
                     </p>
                     <div class="flex flex-col sm:flex-row gap-3">
-                        <a href="{{ route('daftar') }}" class="inline-flex h-11 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors">
+                        <a href="{{ route('daftar') }}" class="inline-flex h-11 items-center justify-center rounded-md brand-gradient px-8 text-sm font-medium text-white shadow-lg shadow-primary/20 hover:opacity-95 transition-opacity">
                             Mulai Gratis →
                         </a>
                         <a href="#features" class="inline-flex h-11 items-center justify-center rounded-md border border-input bg-background px-8 text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors">
@@ -74,7 +74,7 @@
                     </div>
                 </div>
                 <div class="relative lg:h-[480px]">
-                    <div class="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5 rounded-2xl blur-2xl"></div>
+                    <div class="absolute inset-0 bg-gradient-to-br from-sky-500/25 via-cyan-400/10 to-emerald-500/25 rounded-2xl blur-2xl"></div>
                     <div class="relative bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
                         <div class="flex items-center gap-2 px-4 py-3 border-b border-border bg-muted/50">
                             <div class="flex gap-1.5">
@@ -173,7 +173,7 @@
                     </div>
                 </div>
                 <div class="relative">
-                    <div class="absolute inset-0 bg-gradient-to-br from-primary/10 to-primary/5 rounded-2xl blur-2xl"></div>
+                    <div class="absolute inset-0 bg-gradient-to-br from-sky-500/15 via-cyan-400/10 to-emerald-500/20 rounded-2xl blur-2xl"></div>
                     <div class="relative bg-card border border-border rounded-2xl p-6 sm:p-8 space-y-4">
                         <div class="flex items-center gap-3">
                             <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
@@ -256,7 +256,7 @@
                         @endphp
                         <div class="bg-card border {{ $isPopular ? 'border-2 border-primary shadow-lg' : 'border-border' }} rounded-xl p-5 sm:p-6 {{ $isPopular ? 'relative' : '' }}">
                             @if($isPopular)
-                                <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium">Populer</div>
+                                <div class="absolute -top-3 left-1/2 -translate-x-1/2 brand-gradient text-white px-3 py-1 rounded-full text-xs font-medium">Populer</div>
                             @endif
                             <h3 class="font-semibold">{{ $plan->name }}</h3>
                             @if($plan->price <= 0)
@@ -283,7 +283,7 @@
                             @if($plan->price <= 0)
                                 <a href="{{ route('daftar') }}" class="mt-6 inline-flex w-full h-10 items-center justify-center rounded-md border border-input bg-background hover:bg-accent">Mulai Demo 30 Hari</a>
                             @elseif($isPopular)
-                                <a href="{{ route('daftar') }}" class="mt-6 inline-flex w-full h-10 items-center justify-center rounded-md bg-primary text-primary-foreground hover:bg-primary/90">Pilih {{ $plan->name }}</a>
+                                <a href="{{ route('daftar') }}" class="mt-6 inline-flex w-full h-10 items-center justify-center rounded-md brand-gradient text-white hover:opacity-95">Pilih {{ $plan->name }}</a>
                             @else
                                 <a href="{{ route('daftar') }}" class="mt-6 inline-flex w-full h-10 items-center justify-center rounded-md border border-input bg-background hover:bg-accent">Pilih {{ $plan->name }}</a>
                             @endif
@@ -307,7 +307,7 @@
                     </div>
                     <h3 class="font-semibold">Web App</h3>
                     <p class="text-sm text-muted-foreground mt-1 mb-4">Akses dari browser, support semua device</p>
-                    <a href="{{ route('daftar') }}" class="inline-flex w-full h-10 items-center justify-center rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
+                    <a href="{{ route('daftar') }}" class="inline-flex w-full h-10 items-center justify-center rounded-md brand-gradient text-white text-sm font-medium hover:opacity-95 transition-opacity">
                         Buka Sekarang
                     </a>
                 </div>
@@ -340,12 +340,12 @@
 
         <!-- CTA -->
         <section class="container mx-auto max-w-7xl px-4 lg:px-8 py-12 sm:py-16">
-            <div class="bg-primary text-primary-foreground rounded-2xl p-6 sm:p-8 lg:p-12 text-center">
+            <div class="brand-gradient text-white rounded-2xl p-6 sm:p-8 lg:p-12 text-center shadow-xl shadow-primary/15">
                 <h2 class="text-2xl sm:text-3xl font-bold">Siap Scale Toko Anda?</h2>
-                <p class="text-primary-foreground/80 mt-2 max-w-2xl mx-auto text-sm sm:text-base">Bergabung dengan 500+ pemilik toko yang sudah pakai POSQUPRO. Setup 2 menit, langsung jualan.</p>
+                <p class="text-white/80 mt-2 max-w-2xl mx-auto text-sm sm:text-base">Bergabung dengan 500+ pemilik toko yang sudah pakai POSQUPRO. Setup 2 menit, langsung jualan.</p>
                 <div class="flex flex-col sm:flex-row gap-3 justify-center mt-6">
-                    <a href="{{ route('daftar') }}" class="inline-flex h-11 items-center justify-center rounded-md bg-background text-foreground px-8 font-medium hover:bg-background/90">Daftar Gratis</a>
-                    <a href="#about" class="inline-flex h-11 items-center justify-center rounded-md border border-primary-foreground/20 bg-primary px-8 font-medium hover:bg-primary-foreground/10">Tentang Kami</a>
+                    <a href="{{ route('daftar') }}" class="inline-flex h-11 items-center justify-center rounded-md bg-white text-primary px-8 font-medium hover:bg-white/90">Daftar Gratis</a>
+                    <a href="#about" class="inline-flex h-11 items-center justify-center rounded-md border border-white/30 px-8 font-medium hover:bg-white/10">Tentang Kami</a>
                 </div>
             </div>
         </section>

@@ -73,8 +73,8 @@ const maxRevenue = computed(() => Math.max(...(props.revenueByMonth?.map(d => Nu
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
       <Card>
         <div class="flex items-center gap-4">
-          <div class="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center"><CurrencyDollarIcon class="w-6 h-6 text-indigo-600" /></div>
-          <div><p class="text-sm text-muted-foreground">Total Revenue</p><p class="text-2xl font-bold text-indigo-600">{{ fc(stats.total_revenue) }}</p></div>
+          <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center"><CurrencyDollarIcon class="w-6 h-6 text-emerald-600" /></div>
+          <div><p class="text-sm text-muted-foreground">Total Revenue</p><p class="text-2xl font-bold text-emerald-600">{{ fc(stats.total_revenue) }}</p></div>
         </div>
       </Card>
       <Card>
@@ -98,7 +98,7 @@ const maxRevenue = computed(() => Math.max(...(props.revenueByMonth?.map(d => Nu
         <div v-else class="h-48 flex items-end gap-1 px-2 pb-6">
           <div v-for="d in revenueByMonth" :key="d.month" class="flex-1 min-w-[24px] flex flex-col items-center justify-end h-full">
             <span class="text-[9px] text-muted-foreground mb-1">{{ fc(d.revenue) }}</span>
-            <div class="w-full bg-indigo-500 rounded-t hover:bg-indigo-600 transition-colors" :style="{ height: (Number(d.revenue) / maxRevenue * 100) + '%' }" />
+            <div class="w-full bg-emerald-500 rounded-t hover:bg-emerald-600 transition-colors" :style="{ height: (Number(d.revenue) / maxRevenue * 100) + '%' }" />
             <span class="text-[9px] text-muted-foreground mt-1">{{ d.month.slice(5) }}</span>
           </div>
         </div>
