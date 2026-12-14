@@ -51,7 +51,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="4,0" VerticalAlignment="Bottom">
-                                        <Border Height="{Binding Height}" Width="28" Background="{StaticResource SignalBlue}" CornerRadius="4,4,0,0" ToolTip="{Binding Tooltip}" />
+                                        <Border Height="{Binding Height}" Width="28" Background="{StaticResource SignalGreen}" CornerRadius="4,4,0,0" ToolTip="{Binding Tooltip}" />
                                         <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </DataTemplate>

@@ -31,10 +31,10 @@
                         <TextBlock Text="{Binding StatusDetail}" Style="{StaticResource Muted}" Margin="0,6,0,0"
                                    TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
                     </StackPanel>
-                    <Border Grid.Column="1" Background="{StaticResource BlueWash}" CornerRadius="999"
+                    <Border Grid.Column="1" Background="{StaticResource MintWash}" CornerRadius="999"
                             Padding="14,7" VerticalAlignment="Top">
                         <TextBlock Text="{Binding DaysRemaining, StringFormat={}{0} hari}" FontWeight="SemiBold"
-                                   Foreground="{StaticResource SignalBlue}" />
+                                   Foreground="{StaticResource SignalGreen}" />
                     </Border>
                 </Grid>
             </Border>

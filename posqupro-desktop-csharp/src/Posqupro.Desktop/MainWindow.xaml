@@ -77,7 +77,7 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Orientation="Horizontal" Margin="18,18,18,12">
-                    <Border Background="{StaticResource Pebble}" CornerRadius="10" Padding="6">
+                    <Border Background="{StaticResource MintWash}" CornerRadius="12" Padding="6">
                         <Image Source="/Assets/logo.png" Height="30" Width="30" Stretch="Uniform" />
                     </Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
@@ -126,9 +126,9 @@
                                 <ColumnDefinition Width="32" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource BlueWash}">
+                            <Border Width="30" Height="30" CornerRadius="15" Background="{StaticResource MintWash}">
                                 <TextBlock Text="{Binding UserName, StringFormat={}{0}}" FontWeight="Bold" FontSize="12"
-                                           Foreground="{StaticResource SignalBlue}" HorizontalAlignment="Center"
+                                           Foreground="{StaticResource SignalGreen}" HorizontalAlignment="Center"
                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </Border>
                             <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -174,8 +174,12 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource PageTitle}" FontSize="20" />
-                        <TextBlock Text="{Binding LastSyncLabel}" Style="{StaticResource Caption}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="4" Height="20" CornerRadius="2" Margin="0,0,10,0"
+                                    Background="{StaticResource SignalGreen}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource PageTitle}" FontSize="20" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding LastSyncLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

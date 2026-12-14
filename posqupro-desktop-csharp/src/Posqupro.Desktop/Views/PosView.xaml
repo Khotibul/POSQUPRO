@@ -78,20 +78,20 @@
                                         ToolTip="Klik untuk tambah ke keranjang"
                                         MouseLeftButtonUp="OnProductClick">
                                     <Border.Effect>
-                                        <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.04" Color="#0B3558" />
+                                        <DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.04" Color="#0A3B2C" />
                                     </Border.Effect>
                                     <StackPanel>
-                                        <Border Background="{StaticResource BlueWash}" CornerRadius="6"
+                                        <Border Background="{StaticResource MintWash}" CornerRadius="6"
                                                 Padding="6,3" HorizontalAlignment="Left" Margin="0,0,0,8">
                                             <TextBlock Text="{Binding StockLabel}" Style="{StaticResource Caption}"
-                                                       Foreground="{StaticResource SignalBlue}" />
+                                                       Foreground="{StaticResource SignalGreen}" />
                                         </Border>
                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
                                                    TextWrapping="Wrap" MaxHeight="40" LineHeight="16" />
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                         <Grid Margin="0,10,0,0">
                                             <TextBlock Text="{Binding EffectivePrice, StringFormat=Rp {0:N0}}"
-                                                       Foreground="{StaticResource SignalBlue}" FontWeight="Bold" FontSize="14" />
+                                                       Foreground="{StaticResource SignalGreen}" FontWeight="Bold" FontSize="14" />
                                             <Button Content="＋" FontSize="14" Padding="8,2"
                                                     HorizontalAlignment="Right"
                                                     Command="{Binding DataContext.AddToCartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -120,7 +120,7 @@
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Keranjang" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Border Background="{StaticResource SignalBlue}" CornerRadius="999" Padding="8,2" Margin="8,0,0,0">
+                            <Border Background="{StaticResource SignalGreen}" CornerRadius="999" Padding="8,2" Margin="8,0,0,0">
                                 <TextBlock Text="{Binding ItemCount}" Foreground="White" FontSize="11" FontWeight="Bold" />
                             </Border>
                         </StackPanel>
@@ -135,7 +135,7 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="🛒" FontSize="28" HorizontalAlignment="Center" />
                                     <TextBlock Text="Keranjang masih kosong" FontWeight="SemiBold"
-                                               Foreground="{StaticResource SignalBlue}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                                               Foreground="{StaticResource SignalGreen}" HorizontalAlignment="Center" Margin="0,8,0,0" />
                                     <TextBlock Text="Pilih produk di kiri atau scan barcode" Style="{StaticResource Caption}"
                                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                                 </StackPanel>
@@ -235,7 +235,7 @@
                                  Style="{StaticResource Input}" Padding="8,6" FontSize="12" ToolTip="Catatan transaksi" />
                     </Grid>
 
-                    <Border Background="{StaticResource BlueWash}" CornerRadius="12" Padding="14,10" Margin="0,0,0,8">
+                    <Border Background="{StaticResource MintWash}" CornerRadius="12" Padding="14,10" Margin="0,0,0,8">
                         <StackPanel>
                             <Grid>
                                 <TextBlock Text="Subtotal" Style="{StaticResource Muted}" FontSize="12" />
@@ -255,9 +255,9 @@
                             <Border Style="{StaticResource Divider}" Margin="0,6" />
                             <Grid>
                                 <TextBlock Text="TOTAL" FontWeight="Bold" FontSize="13"
-                                           Foreground="{StaticResource SignalBlue}" VerticalAlignment="Center" />
+                                           Foreground="{StaticResource SignalGreen}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding GrandTotal, StringFormat=Rp {0:N0}}"
-                                           FontWeight="Bold" FontSize="22" Foreground="{StaticResource SignalBlue}"
+                                           FontWeight="Bold" FontSize="22" Foreground="{StaticResource SignalGreen}"
                                            HorizontalAlignment="Right" />
                             </Grid>
                             <Grid Margin="0,2,0,0">

@@ -1,21 +1,25 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Palette from DESIGN.md (Calendly reference): navy ink on cool marble -->
-    <Color x:Key="InkNavyColor">#0B3558</Color>
-    <Color x:Key="SignalBlueColor">#006BFF</Color>
-    <Color x:Key="SlateGrayColor">#476788</Color>
-    <Color x:Key="MistGrayColor">#A6BBD1</Color>
-    <Color x:Key="CloudColor">#F8F9FB</Color>
+    <!-- Palette: hijau pertumbuhan (marketing) di atas kanvas putih kehijauan yang tenang. -->
+    <Color x:Key="InkNavyColor">#112F27</Color>
+    <Color x:Key="SignalGreenColor">#0C6B4F</Color>
+    <Color x:Key="BrandDeepColor">#0A3B2C</Color>
+    <Color x:Key="BrandTintColor">#15543D</Color>
+    <Color x:Key="SlateGrayColor">#4B675E</Color>
+    <Color x:Key="MistGrayColor">#9BB2A9</Color>
+    <Color x:Key="CloudColor">#F5F9F6</Color>
     <Color x:Key="PaperColor">#FFFFFF</Color>
-    <Color x:Key="PebbleColor">#F0F3F8</Color>
-    <Color x:Key="HairlineColor">#D4E0ED</Color>
-    <Color x:Key="SuccessColor">#1E8E3E</Color>
-    <Color x:Key="DangerColor">#D92D20</Color>
-    <Color x:Key="WarningColor">#B25E09</Color>
+    <Color x:Key="PebbleColor">#ECF4EE</Color>
+    <Color x:Key="HairlineColor">#D6E7DD</Color>
+    <Color x:Key="SuccessColor">#15803D</Color>
+    <Color x:Key="DangerColor">#C0392B</Color>
+    <Color x:Key="WarningColor">#A2680C</Color>
 
     <SolidColorBrush x:Key="InkNavy" Color="{StaticResource InkNavyColor}" />
-    <SolidColorBrush x:Key="SignalBlue" Color="{StaticResource SignalBlueColor}" />
+    <SolidColorBrush x:Key="SignalGreen" Color="{StaticResource SignalGreenColor}" />
+    <SolidColorBrush x:Key="BrandDeep" Color="{StaticResource BrandDeepColor}" />
+    <SolidColorBrush x:Key="BrandTint" Color="{StaticResource BrandTintColor}" />
     <SolidColorBrush x:Key="SlateGray" Color="{StaticResource SlateGrayColor}" />
     <SolidColorBrush x:Key="MistGray" Color="{StaticResource MistGrayColor}" />
     <SolidColorBrush x:Key="Cloud" Color="{StaticResource CloudColor}" />
@@ -25,10 +29,17 @@
     <SolidColorBrush x:Key="Success" Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="Danger" Color="{StaticResource DangerColor}" />
     <SolidColorBrush x:Key="Warning" Color="{StaticResource WarningColor}" />
-    <SolidColorBrush x:Key="BlueWash" Color="#E8F1FF" />
-    <SolidColorBrush x:Key="DangerWash" Color="#FDECEA" />
-    <SolidColorBrush x:Key="SuccessWash" Color="#E7F6EC" />
-    <SolidColorBrush x:Key="WarningWash" Color="#FFF4E5" />
+    <SolidColorBrush x:Key="MintWash" Color="#E4F3E9" />
+    <SolidColorBrush x:Key="DangerWash" Color="#FBECEA" />
+    <SolidColorBrush x:Key="SuccessWash" Color="#E6F5EA" />
+    <SolidColorBrush x:Key="WarningWash" Color="#FDF3E4" />
+
+    <!-- Panel gelap untuk login: hijau hutan yang lembut, bukan hitam. -->
+    <LinearGradientBrush x:Key="BrandGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#0A3B2C" Offset="0" />
+        <GradientStop Color="#0F5C43" Offset="0.62" />
+        <GradientStop Color="#14795A" Offset="1" />
+    </LinearGradientBrush>
 
     <FontFamily x:Key="AppFont">Segoe UI</FontFamily>
 
@@ -83,7 +94,7 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect BlurRadius="18" ShadowDepth="1" Opacity="0.05" Color="#0B3558" />
+                                                <DropShadowEffect BlurRadius="18" ShadowDepth="1" Opacity="0.06" Color="#0A3B2C" />
             </Setter.Value>
         </Setter>
     </Style>
@@ -114,7 +125,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource SignalBlue}" />
+                            <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource SignalGreen}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Border" Property="Background" Value="{StaticResource Pebble}" />
@@ -189,7 +200,7 @@
     </Style>
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{StaticResource SignalBlue}" />
+        <Setter Property="Background" Value="{StaticResource SignalGreen}" />
         <Setter Property="Foreground" Value="White" />
     </Style>
 
@@ -207,7 +218,7 @@
 
     <Style x:Key="LinkButton" TargetType="Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource SignalBlue}" />
+        <Setter Property="Foreground" Value="{StaticResource SignalGreen}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Padding" Value="0" />
@@ -261,7 +272,7 @@
                     <Setter Property="VerticalContentAlignment" Value="Center" />
                     <Style.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{StaticResource BlueWash}" />
+                            <Setter Property="Background" Value="{StaticResource MintWash}" />
                             <Setter Property="Foreground" Value="{StaticResource InkNavy}" />
                         </Trigger>
                     </Style.Triggers>
@@ -277,7 +288,7 @@
                             <Setter Property="Background" Value="{StaticResource Cloud}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{StaticResource BlueWash}" />
+                            <Setter Property="Background" Value="{StaticResource MintWash}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -307,8 +318,8 @@
                                         <Setter TargetName="Border" Property="Background" Value="{StaticResource Pebble}" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="Border" Property="Background" Value="{StaticResource BlueWash}" />
-                                        <Setter Property="Foreground" Value="{StaticResource SignalBlue}" />
+                                        <Setter TargetName="Border" Property="Background" Value="{StaticResource MintWash}" />
+                                        <Setter Property="Foreground" Value="{StaticResource SignalGreen}" />
                                         <Setter Property="FontWeight" Value="SemiBold" />
                                     </Trigger>
                                 </ControlTemplate.Triggers>

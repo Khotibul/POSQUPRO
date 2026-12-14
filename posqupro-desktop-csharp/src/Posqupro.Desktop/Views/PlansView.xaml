@@ -63,7 +63,7 @@
                                         <TextBlock Text="{Binding LimitsLabel}" Style="{StaticResource Caption}"
                                                    TextWrapping="Wrap" Margin="0,6,0,0" />
                                         <TextBlock Text="{Binding TrialLabel}" Style="{StaticResource Caption}"
-                                                   Foreground="{StaticResource SignalBlue}" Margin="0,2,0,0"
+                                                   Foreground="{StaticResource SignalGreen}" Margin="0,2,0,0"
                                                    Visibility="{Binding HasTrial, Converter={StaticResource BoolToVisibility}}" />
 
                                         <ItemsControl ItemsSource="{Binding FeatureLabels}" Margin="0,8,0,0">
@@ -74,10 +74,10 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="{StaticResource BlueWash}" CornerRadius="999"
+                                                    <Border Background="{StaticResource MintWash}" CornerRadius="999"
                                                             Padding="9,2" Margin="0,0,6,6">
                                                         <TextBlock Text="{Binding}" FontSize="10.5"
-                                                                   Foreground="{StaticResource SignalBlue}" />
+                                                                   Foreground="{StaticResource SignalGreen}" />
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
